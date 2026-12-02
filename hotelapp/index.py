@@ -31,6 +31,78 @@ def admin():
     rooms_delete = controller.load_room(name=number_room_delete) if number_room_delete else []
 
     return render_template('admin/index.html', rooms=rooms)
+
+
+
+@app.route('/admin/stats')
+def stats_view():
+    return render_template('admin/stats.html')
+
+@app.route('/register')
+def register_view():
+    return render_template('register.html')
+@app.route('/login')
+def login_view():
+    return render_template('login.html')
+
+@app.route('/login',methods=['POST'])
+def login_guest():
+    username = request.form.get('username')
+    password = request.form.get('password')
+    mgs = ''
+
+    guest = controller.login_guest(username, password)
+    if guest:
+        login_user(user=guest)
+        session["user_type"] = "guest"
+        return redirect('/')
+    else:
+        return redirect('/login')
+
+@app.route('/admin',methods=['POST'])
+def login_admin():
+    username = request.form.get('username')
+    password = request.form.get('password')
+    rooms = controller.load_room()
+    mgs = ''
+    emp = controller.login_admin(username, password)
+    rooms = controller.load_room()
+
+    if emp:
+        login_user(user=emp)
+        session["user_type"] = "employee"
+        return render_template('admin/index.html', rooms=rooms,rooms_delete=rooms)
+    else:
+        return redirect('/login')
+@app.route('/admin/register-employee')
+def register_employee_view():
+    return render_template('admin/register_employee.html')
+@app.route('/register',methods=['POST'])
+def register_guest():
+    name = request.form.get('name')
+    username = request.form.get('username')
+    password = request.form.get('password')
+    confirm = request.form.get('confirm')
+    nationality = request.form.get('nationality')
+    cccd = request.form.get('cccd')
+    phone_number = request.form.get('phone_number')
+    mgs = ''
+    if not password or not confirm or password != confirm:
+        mgs = 'Mật khẩu Không Trùng Khớp'
+    else:
+        data = request.form.copy()
+        del data['confirm']
+
+        controller.register_guest(**data)
+        return render_template('login.html')
+
+    return render_template('register.html',mgs=mgs)
+
+@app.route('/logout')
+def logout_view():
+    logout_user()
+    return redirect('/')
+
 @app.route('/admin/delete-room', methods=['POST'])
 def delete_room():
     name = request.form.get('name_room_delete')
@@ -79,67 +151,6 @@ def get_room_for_edit(room_id):
         'description': room.description,
     })
 
-@app.route('/login')
-def login_view():
-    return render_template('login.html')
-
-@app.route('/register')
-def register_view():
-    return render_template('register.html')
-
-@app.route('/register',methods=['POST'])
-def register_guest():
-    name = request.form.get('name')
-    username = request.form.get('username')
-    password = request.form.get('password')
-    confirm = request.form.get('confirm')
-    nationality = request.form.get('nationality')
-    cccd = request.form.get('cccd')
-    phone_number = request.form.get('phone_number')
-    mgs = ''
-    if not password or not confirm or password != confirm:
-        mgs = 'Mật khẩu Không Trùng Khớp'
-    else:
-        data = request.form.copy()
-        del data['confirm']
-
-        controller.register_guest(**data)
-        return render_template('login.html')
-
-    return render_template('register.html',mgs=mgs)
-
-@app.route('/login',methods=['POST'])
-def login_guest():
-    username = request.form.get('username')
-    password = request.form.get('password')
-    mgs = ''
-
-    guest = controller.login_guest(username, password)
-    if guest:
-        login_user(user=guest)
-        session["user_type"] = "guest"
-        return redirect('/')
-    else:
-        return redirect('/login')
-@app.route('/admin',methods=['POST'])
-def login_admin():
-    username = request.form.get('username')
-    password = request.form.get('password')
-    rooms = controller.load_room()
-    mgs = ''
-    emp = controller.login_admin(username, password)
-    rooms = controller.load_room()
-
-    if emp:
-        login_user(user=emp)
-        session["user_type"] = "employee"
-        return render_template('admin/index.html', rooms=rooms,rooms_delete=rooms)
-    else:
-        return redirect('/login')
-@app.route('/logout')
-def logout_view():
-    logout_user()
-    return redirect('/')
 
 @login.user_loader
 def load_user(user_id):
@@ -151,9 +162,28 @@ def load_user(user_id):
     if user_type == "guest":
         return controller.get_guest_by_id(uid)
 
-@app.route('/admin/stats')
-def stats_view():
-    return render_template('admin/stats.html')
+
+
+@app.route('/admin/register-employee', methods=['POST'])
+def add_employee():
+    name = request.form.get('name')
+    username = request.form.get('username')
+    password = request.form.get('password')
+    confirm = request.form.get('confirm_password')
+    role = request.form.get('role')
+    mgs = ''
+
+    if not password or not confirm or password != confirm:
+        mgs = 'Mật khẩu Không Trùng Khớp'
+    else:
+        data = request.form.copy()
+        del data['confirm_password']
+        mgs = 'Thêm thành công'
+        controller.register_employee(**data)
+        return render_template('admin/register_employee.html',mgs=mgs)
+
+    return render_template('admin/register_employee.html', mgs=mgs)
+
 
 @app.context_processor
 def common_responses():

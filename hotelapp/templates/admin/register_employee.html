@@ -1,0 +1,87 @@
+{% extends 'staff/base_staff.html' %}
+
+{% set active_staff_nav = 'a04' %}
+{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
+{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
+{% set report_url = occupancy_report_url | default('') %}
+
+{% block title %}Báo cáo mật độ sử dụng phòng (A04) — The Valentia Hotel &amp; Suites{% endblock %}
+{% block topbar_area %}Quản trị hệ thống{% endblock %}
+
+{% block content %}
+<div class="gl-page-head">
+    <div>
+        <h1 class="mb-1">Đăng Ký Thành Viên Thuộc Khách Sạn</h1>
+    </div>
+    {% if can_view_admin and occupancy_rows is defined and occupancy_rows %}
+    <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary gl-no-print" data-gl-print-trigger>In báo cáo
+    </button>
+    {% endif %}
+</div>
+
+{% if not current_user.is_authenticated %}
+<div class="gl-alert gl-alert--info" role="status">
+    <div class="gl-alert__title">Yêu cầu quyền Quản trị viên</div>
+    <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Quản trị viên để xem báo cáo mật độ sử dụng phòng.</p>
+    <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
+</div>
+{% else %}
+<section id="a01TabAddRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h3 mb-1">Thêm nhân viên mới</h2>
+            <p class="gl-helper mb-0">Điền thông tin phòng trước khi lưu.</p>
+        </div>
+    </div>
+    <form
+            method="post"
+            action="{{ url_for('add_employee')}}">
+        <div class="row g-3">
+            <div class="col-12 col-sm-6 col-lg-6">
+                <label class="gl-label">Tên Nhân Viên<span
+                        class="gl-required-mark">*</span></label>
+                <input id="name_" name="name" type="text"
+                       class="form-control gl-input gl-tabular" placeholder="Vd: Nguyễn Văn A"
+                       data-gl-extended-field="true" required>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="gl-label">Chức vụ nhân viên</label>
+                <select id="role" name="role" class="form-select gl-select">
+                    <option value="EMPLOYEE">Nhân viên</option>
+                    <option value="ADMIN">Quản Trị Viên</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-6">
+                <label class="gl-label">Tên Đăng Nhập<span
+                        class="gl-required-mark">*</span></label>
+                <input id="username" name="username" type="text"
+                       class="form-control gl-input gl-tabular"
+                       data-gl-extended-field="true" required>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-6">
+                <label class="gl-label">Mật Khẩu<span
+                        class="gl-required-mark">*</span></label>
+                <input id="password" name="password" type="password"
+                       class="form-control gl-input gl-tabular"
+                       data-gl-extended-field="true" required>
+            </div>
+            <div class="col-12 col-sm-4 col-lg-3">
+                <label class="gl-label">Xác Thực Mật Khẩu<span
+                        class="gl-required-mark">*</span></label>
+                <input id="confirm_password" name="confirm_password" type="password"
+                       class="form-control gl-input gl-tabular"
+                       data-gl-extended-field="true" required>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+            <button id="a01CreateSubmitBtn" type="submit" class="btn btn-primary gl-btn">Thêm</button>
+            <button id="a01CreateResetBtn" type="reset" class="gl-btn gl-btn-secondary">Làm mới biểu mẫu
+            </button>
+        </div>
+    </form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% endblock %}

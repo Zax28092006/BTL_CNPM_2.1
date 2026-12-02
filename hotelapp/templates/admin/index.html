@@ -69,9 +69,6 @@
             <button id="a01TabBtnAdd" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
                     aria-controls="a01TabAddRoom">Thêm phòng
             </button>
-            <button id="a01TabBtnPricing" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
-                    aria-controls="a01TabPricing">Giá phòng
-            </button>
             <button id="a01TabBtnDeleting" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
                     aria-controls="a01TabDeleteRoom">Xóa phòng
             </button>
@@ -90,7 +87,7 @@
                 </div>
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="gl-label" for="state">Tình trạng phòng</label>
-                    <select id="state" name="state" class="form-select gl-select">
+                    <select id="state1" name="state" class="form-select gl-select">
                         <option value="">Tất cả tình trạng</option>
                         <option value="AVAILABLE">TRỐNG</option>
                         <option value="FULL">ĐẦY</option>
@@ -168,15 +165,15 @@
                     action="{{ url_for('add_room') }}">
                 <div class="row g-3">
                     <div class="col-12 col-sm-4 col-lg-3">
-                        <label class="gl-label" for="addRoomNumber">Số phòng<span
+                        <label class="gl-label">Số phòng<span
                                 class="gl-required-mark">*</span></label>
                         <input id="room_number" name="room_number" type="text"
                                class="form-control gl-input gl-tabular" placeholder="Vd: 101"
                                data-gl-extended-field="true" required>
                     </div>
                     <div class="col-12 col-md-4">
-                        <label class="gl-label" for="addRoomState">Trạng thái phòng</label>
-                        <select id="state" name="state" class="form-select gl-select">
+                        <label class="gl-label">Trạng thái phòng</label>
+                        <select id="state2" name="state" class="form-select gl-select">
                             <option value="AVAILABLE">Trống</option>
                             <option value="RESERVED">Đã đặt</option>
                             <option value="FULL">Đang có khách</option>
@@ -184,23 +181,23 @@
                         </select>
                     </div>
                     <div class="col-4 col-md-1">
-                        <label class="gl-label" for="addRoomFloor">Tầng</label>
+                        <label class="gl-label">Tầng</label>
                         <input id="floor_chua" name="floor_chua" type="number" min="1"
                                class="form-control gl-input gl-tabular" placeholder="1" value="1">
                     </div>
                     <div class="col-4 col-md-1">
-                        <label class="gl-label" for="addRoomSize">Sức Chứa</label>
+                        <label class="gl-label">Sức Chứa</label>
                         <input id="size" name="size" type="number" min="1" max="6"
                                class="form-control gl-input gl-tabular" value="3">
                         <p id="addRoomGuestsError" class="gl-field-error" hidden></p>
                     </div>
                     <div class="col-12">
-                        <label class="gl-label" for="addRoomDesc">Mô tả chi tiết</label>
+                        <label class="gl-label">Mô tả chi tiết</label>
                         <textarea id="description" name="description" class="form-control gl-input gl-textarea"
                                   rows="3"></textarea>
                     </div>
                     <div class="col-12 col-sm-4 col-lg-3">
-                        <label class="gl-label" for="addRoomPrice">Giá Phòng<span
+                        <label class="gl-label">Giá Phòng<span
                                 class="gl-required-mark">*</span></label></label>
                         <input id="room_price" name="room_price" type="number"
                                class="form-control gl-input gl-tabular"
@@ -215,86 +212,11 @@
             </form>
         </section>
 
-        <section id="a01TabPricing" role="tabpanel" aria-labelledby="a01TabBtnPricing" class="gl-panel mb-4" hidden>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
-                    <h2 class="h3 mb-1">Quản lý giá niêm yết theo phòng</h2>
-                    <p class="gl-helper mb-0">Cập nhật đơn giá từng phòng độc lập (VNĐ/đêm).</p>
-                </div>
-                {% if not price_save_url %}
-                    <span class="gl-chip gl-chip--warning">Chưa kết nối cập nhật giá</span>
-                {% endif %}
-            </div>
-
-            <div id="a01PriceSaveNotice" class="gl-alert gl-alert--info mb-3" role="status" hidden></div>
-            <div id="a01PriceErrorAlert" class="gl-alert gl-alert--danger mb-3" role="alert" hidden></div>
-
-            <form id="a01PriceForm"
-                  method="post"
-                  action="{{ price_save_url }}"
-                  data-gl-default-action="{{ price_save_url }}"
-                  novalidate>
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-md-4">
-                        <label class="gl-label" for="priceTargetRoom">Phòng cần chỉnh giá <span
-                                class="gl-required-mark">*</span></label>
-                        <select id="priceTargetRoom" name="room_id" class="form-select gl-select" required>
-                            <option value="">Chọn phòng từ danh sách</option>
-                            {% if rooms_list %}
-                                {% for r in rooms_list %}
-                                    {% set rp = namespace() %}
-                                    {{ extract_pricing_ns(r, rp) }}
-                                    <option value="{{ r.id | default(r.room_number) }}"
-                                            data-gl-room-number="{{ r.room_number | default(resolve_room_number(r) | trim) }}"
-                                            data-gl-type-name="{{ r.type_name | default('') }}"
-                                            data-gl-current-price="{{ rp.original_price if rp.has_price else '' }}"
-                                            data-gl-price-url="{{ r.price_update_url | default(price_save_url) }}">
-                                        {{ r.name }}{% if r.type_name %} ({{ r.type_name }}){% endif %}
-                                    </option>
-                                {% endfor %}
-                            {% else %}
-                                {% for code in default_room_codes %}
-                                    <option value="" disabled>{{ 'Phòng ' ~ code ~ ' (chưa có dữ liệu)' }}</option>
-                                {% endfor %}
-                            {% endif %}
-                        </select>
-                        <p id="priceTargetRoomError" class="gl-field-error" hidden></p>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-md-2">
-                        <label class="gl-label" for="priceCurrentDisplay">Giá niêm yết hiện tại</label>
-                        <input id="priceCurrentDisplay" type="text" class="form-control gl-input gl-tabular" value="—"
-                               readonly>
-                    </div>
-
-                    <div class="col-12 col-sm-6 col-md-3">
-                        <label class="gl-label" for="priceNewInput">Giá niêm yết mới (VNĐ/đêm) <span
-                                class="gl-required-mark">*</span></label>
-                        <input id="priceNewInput" name="list_price" type="number" min="0" step="1000"
-                               class="form-control gl-input gl-tabular" placeholder="Vd: 950000" required>
-                        <p id="priceNewFormatted" class="gl-helper mb-0"></p>
-                        <p id="priceNewInputError" class="gl-field-error" hidden></p>
-                    </div>
-                    <div class="col-12 col-md-9">
-                        <label class="gl-label" for="priceReasonInput">Ghi chú / Lý do điều chỉnh</label>
-                        <input id="priceReasonInput" name="reason" type="text" class="form-control gl-input"
-                               placeholder="Vd: Cập nhật bảng giá khởi điểm theo hạng phòng">
-                    </div>
-
-                    <div class="col-12 col-md-3">
-                        <button id="a01PriceSubmitBtn" type="submit" class="btn btn-primary gl-btn w-100">Cập nhật giá
-                            phòng
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </section>
-
         <section id="a01TabDeleteRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4" hidden>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <h2 class="h3 mb-1">Xóa phòng</h2>
-                    <p class="gl-helper mb-0">Điền thông tin phòng và chuẩn bị bộ ảnh trước khi lưu.</p>
+                    <p class="gl-helper mb-0">Xác định phòng trước khi xóa</p>
                 </div>
             </div>
 
@@ -303,7 +225,7 @@
                     action="{{ url_for('delete_room') }}">
                 <div class="row g-3">
                     <div class="col-12 col-sm-4 col-lg-3">
-                        <label class="gl-label" for="addRoomNumber">Số phòng<span
+                        <label class="gl-label">Số phòng<span
                                 class="gl-required-mark">*</span></label>
                         <select id="name_room_delete"
                                 name="name_room_delete"

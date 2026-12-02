@@ -13,7 +13,7 @@ class CategoryGuest(UserEnum):
     FOREIGN = 'Foreign'
 
 class EmployeeRole(UserEnum):
-    USER = 'User'
+    EMPLOYEE = 'EMPLOYEE'
     ADMIN = 'Admin'
 
 class RoomState(UserEnum):
@@ -25,7 +25,7 @@ class RoomState(UserEnum):
 class Employee(BaseModel,UserMixin):
     __tablename__ = "employee"
     name = Column(String(50), nullable=False)
-    role = Column(Enum(EmployeeRole), nullable=False, default=EmployeeRole.USER)
+    role = Column(Enum(EmployeeRole), nullable=False, default=EmployeeRole.EMPLOYEE)
 
     username = Column(String(50), nullable=False, unique=True)
     password = Column(String(len_password), nullable=False)
@@ -51,13 +51,14 @@ class Guest(BaseModel,UserMixin):
 
 class Room(BaseModel):
     __tablename__ = "room"
-    name = Column(String(50), nullable=False)
+    name = Column(String(50), nullable=False,unique=True)
     price = Column(Float, default=0.0)
     state = Column(Enum(RoomState), nullable=False, default=RoomState.AVAILABLE)
     size = Column(Integer)
     floor_chua = Column(Integer)
     description = Column(Text)
     guest_count = Column(Integer)
+    image = Column(String(100), nullable=True)
 
     current_guest = relationship('CurrentGuestInRoom', backref='room', lazy=True)
     ordered_ticket = relationship('OrderedRoomTicket', backref='room', lazy=True)
@@ -86,6 +87,7 @@ class Receipt(BaseModel):
     employee_id = Column(Integer, ForeignKey('employee.id'), nullable=False)
     room_id = Column(Integer, ForeignKey('room.id'), nullable=False)
 
+
 if __name__ == "__main__":
     from hotelapp import app
     with app.app_context():
@@ -99,6 +101,7 @@ if __name__ == "__main__":
                 "floor_chua": 1,
                 "description": "Phòng tiêu chuẩn tầng 1, không gian gọn gàng, đầy đủ tiện nghi cơ bản.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194945/690369051.jpg"
             },
             {
                 "name": "Phòng 102",
@@ -108,6 +111,7 @@ if __name__ == "__main__":
                 "floor_chua": 1,
                 "description": "Phòng tiêu chuẩn tầng 1, phù hợp khách lưu trú ngắn ngày.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194933/651617343.jpg"
             },
             {
                 "name": "Phòng 103",
@@ -117,6 +121,7 @@ if __name__ == "__main__":
                 "floor_chua": 1,
                 "description": "Phòng tiêu chuẩn rộng hơn ở tầng 1, bố trí thoải mái cho 3 khách.",
                 "guest_count": 0,
+                "image":"https://res.cloudinary.com/k5jbeen5/image/upload/v1796194932/651610854.jpg"
             },
             {
                 "name": "Phòng 201",
@@ -126,6 +131,7 @@ if __name__ == "__main__":
                 "floor_chua": 2,
                 "description": "Phòng cao cấp tầng 2, thiết kế hiện đại, thoáng mát.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194945/690369051.jpg"
             },
             {
                 "name": "Phòng 202",
@@ -135,6 +141,7 @@ if __name__ == "__main__":
                 "floor_chua": 2,
                 "description": "Phòng cao cấp tầng 2 đang bảo trì định kỳ.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194933/651617343.jpg"
             },
             {
                 "name": "Phòng 203",
@@ -144,6 +151,7 @@ if __name__ == "__main__":
                 "floor_chua": 2,
                 "description": "Phòng cao cấp tầng 2 với không gian rộng rãi cho tối đa 4 khách.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194932/651610854.jpg"
             },
             {
                 "name": "Phòng 301",
@@ -153,6 +161,7 @@ if __name__ == "__main__":
                 "floor_chua": 3,
                 "description": "Suite gia đình tầng 3, phù hợp gia đình đi cùng nhau.",
                 "guest_count": 0,
+                "image":"https://res.cloudinary.com/k5jbeen5/image/upload/v1796194945/690369051.jpg"
             },
             {
                 "name": "Phòng 302",
@@ -162,6 +171,7 @@ if __name__ == "__main__":
                 "floor_chua": 3,
                 "description": "Suite gia đình tầng 3 rộng rãi, tiện nghi đầy đủ.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194933/651617343.jpg"
             },
             {
                 "name": "Phòng 303",
@@ -171,12 +181,13 @@ if __name__ == "__main__":
                 "floor_chua": 3,
                 "description": "Suite gia đình cao cấp nhất tầng 3, sức chứa đến 6 khách.",
                 "guest_count": 0,
+                "image": "https://res.cloudinary.com/k5jbeen5/image/upload/v1796194932/651610854.jpg"
             },
         ]
 
         for s in sample_rooms:
             room = Room(name=s['name'], price=s['price'], state=s['state'], size=s['size']
-                     , floor_chua=s['floor_chua'], description=s['description'], guest_count=0)
+                     , floor_chua=s['floor_chua'], description=s['description'], guest_count=0,image=s['image'])
             db.session.add(room)
 
         db.session.commit()
