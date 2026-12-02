@@ -1,10 +1,25 @@
+import math
 from hotelapp import app, controller, login
 from flask import render_template, request, redirect, session, jsonify
 from flask_login import login_user, login_required, logout_user
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    try:
+        page = max(int(request.args.get('page', 1)), 1)
+    except (TypeError, ValueError):
+        page = 1
+
+    count = controller.count_rooms()
+    page_size = app.config['PAGE_SIZE']
+    pages = math.ceil(count / page_size)
+    if pages and page > pages:
+        page = pages
+    rooms = controller.load_room(page=page)
+    return render_template('index.html',
+                           rooms=rooms,
+                           pages=pages,
+                           current_page=page)
 
 @app.route('/admin/')
 def admin():
@@ -35,6 +50,34 @@ def add_room():
 
     controller.add_room(name=name,state=state,size=size,description=description,price=price,floor_chua=floor_chua)
     return redirect('/admin')
+
+@app.route('/admin/update-room', methods=['POST'])
+def update_room():
+    controller.update_room(
+        room_id=request.form.get('room_id'),
+        name=request.form.get('name', ''),
+        price=request.form.get('price', 0),
+        state=request.form.get('state', 'AVAILABLE'),
+        size=request.form.get('size'),
+        floor_chua=request.form.get('floor_chua'),
+        description=request.form.get('description', ''),
+    )
+    return redirect('/admin/')
+
+@app.route('/admin/room/<int:room_id>')
+def get_room_for_edit(room_id):
+    room = controller.get_room_by_id(room_id)
+    if not room:
+        return jsonify({'error': 'Không tìm thấy phòng'}), 404
+    return jsonify({
+        'id': room.id,
+        'name': room.name,
+        'price': room.price,
+        'state': room.state.value if room.state else 'AVAILABLE',
+        'size': room.size,
+        'floor_chua': room.floor_chua,
+        'description': room.description,
+    })
 
 @app.route('/login')
 def login_view():
@@ -111,6 +154,12 @@ def load_user(user_id):
 @app.route('/admin/stats')
 def stats_view():
     return render_template('admin/stats.html')
+
+@app.context_processor
+def common_responses():
+    return {
+        'rooms' : controller.load_room(),
+    }
 
 if __name__ == '__main__':
     with app.app_context():

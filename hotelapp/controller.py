@@ -48,15 +48,30 @@ def get_guest_by_id(guest_id):
 def get_employee_by_id(employee_id):
     return Employee.query.get(int(employee_id))
 
-def load_room(name = None, state = None):
+def load_room(name = None, state = None, page=1):
+    query = _room_query(name=name, state=state)
+
+    page_size = app.config['PAGE_SIZE']
+    page = max(int(page), 1)
+    start = (page - 1) * page_size
+    return query.order_by(Room.id).slice(start, start + page_size).all()
+
+def _room_query(name=None, state=None):
     query = Room.query
 
     if name:
         query = query.filter(Room.name.contains(name.strip()))
     if state:
-        query = query.filter_by(state=state)
+        try:
+            state = RoomState(state)
+        except ValueError:
+            return query.filter(db.false())
+        query = query.filter(Room.state == state)
 
-    return query.all()
+    return query
+
+def count_rooms(name=None, state=None):
+    return _room_query(name=name, state=state).count()
 
 def add_room(name, price,size, state,floor_chua,description):
     room = Room(name = name, state = state,size=size,price=price,floor_chua=floor_chua,description=description,guest_count=0)
@@ -73,7 +88,23 @@ def delete_room(name):
     else:
         return "error"
 
+def update_room(room_id, name, price, state, size, floor_chua, description):
+    room = Room.query.get(int(room_id))
+    if not room:
+        return False
+    room.name = name.strip()
+    room.price = float(price)
+    room.state = RoomState(state)
+    room.size = int(size) if size else None
+    room.floor_chua = int(floor_chua) if floor_chua else None
+    room.description = description
+    db.session.commit()
+    return True
+
+def get_room_by_id(room_id):
+    return Room.query.get(int(room_id))
+
 if __name__ == '__main__':
     with app.app_context():
-        app.run(debug=True)
+        register_employee('admin','admin','admin',EmployeeRole.ADMIN)
 

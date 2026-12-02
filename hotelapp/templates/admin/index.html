@@ -75,6 +75,9 @@
             <button id="a01TabBtnDeleting" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
                     aria-controls="a01TabDeleteRoom">Xóa phòng
             </button>
+            <button id="a01TabBtnEditing" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
+                    aria-controls="a01TabEditRoom">Sửa phòng
+            </button>
         </div>
 
         <section id="a01TabRooms" role="tabpanel" aria-labelledby="a01TabBtnRooms" class="mb-4">
@@ -329,6 +332,67 @@
             </form>
         </section>
 
+        <section id="a01TabEditRoom" role="tabpanel" aria-labelledby="a01TabBtnEditing" class="gl-panel mb-4" hidden>
+            <h2 class="h3 mb-3">Sửa thông tin phòng</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-md-5">
+                    <label class="gl-label" for="editRoomSearch">Tìm theo mã hoặc tên phòng</label>
+                    <div class="input-group">
+                        <input id="editRoomSearch" type="search" class="form-control gl-input" placeholder="Ví dụ: 101 hoặc Phòng 101">
+                        <button id="editRoomSearchButton" type="button" class="btn btn-primary gl-btn gl-btn--sm">Tìm</button>
+                    </div>
+                    <p id="editRoomSearchMessage" class="gl-helper mt-1 mb-0" aria-live="polite"></p>
+                </div>
+                <div class="col-12 col-md-5">
+                    <label class="gl-label" for="editRoomId">Chọn phòng</label>
+                    <select id="editRoomId" class="form-select gl-select">
+                        <option value="">-- Chọn phòng --</option>
+                        {% for r in rooms %}
+                        <option value="{{ r.id }}">#{{ r.id }} — {{ r.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div id="editRoomLoadError" class="gl-alert gl-alert--danger mb-3" role="alert" hidden>Không tải được thông tin phòng.</div>
+            <form method="post" action="{{ url_for('update_room') }}">
+                <div class="row g-3">
+                    <input id="editRoomIdHidden" type="hidden" name="room_id">
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="editRoomName">Tên phòng</label>
+                        <input id="editRoomName" name="name" class="form-control gl-input" required>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="editRoomPrice">Giá phòng (VNĐ/đêm)</label>
+                        <input id="editRoomPrice" name="price" type="number" min="0" step="1000" class="form-control gl-input" required>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="editRoomState">Trạng thái</label>
+                        <select id="editRoomState" name="state" class="form-select gl-select" required>
+                            <option value="AVAILABLE">Trống</option>
+                            <option value="RESERVED">Đã đặt</option>
+                            <option value="FULL">Đang có khách</option>
+                            <option value="MAINTENANCE">Bảo trì</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="editRoomFloor">Tầng</label>
+                        <input id="editRoomFloor" name="floor_chua" type="number" min="1" class="form-control gl-input">
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="editRoomSize">Sức chứa</label>
+                        <input id="editRoomSize" name="size" type="number" min="1" class="form-control gl-input">
+                    </div>
+                    <div class="col-12">
+                        <label class="gl-label" for="editRoomDescription">Mô tả</label>
+                        <textarea id="editRoomDescription" name="description" rows="3" class="form-control gl-input"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary gl-btn">Lưu thay đổi</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
         <details id="a01ConnectionStatusPanel" class="gl-panel">
             <summary class="fw-semibold" style="cursor:pointer;">Trạng thái kết nối chức năng (Quản lý phòng, giá &amp;
                 ưu đãi)
@@ -507,4 +571,65 @@
 
 {% block extra_scripts %}
     <script src="{{ url_for('static', filename='js/admin-pages.js') }}"></script>
+    <script>
+      (function () {
+        const search = document.getElementById('editRoomSearch');
+        const searchButton = document.getElementById('editRoomSearchButton');
+        const searchMessage = document.getElementById('editRoomSearchMessage');
+        const select = document.getElementById('editRoomId');
+        const form = document.querySelector('#a01TabEditRoom form');
+        const hiddenId = document.getElementById('editRoomIdHidden');
+        const error = document.getElementById('editRoomLoadError');
+        if (!search || !searchButton || !select || !form) return;
+
+        function findRoom() {
+          const term = search.value.trim().toLowerCase();
+          const matches = Array.from(select.options).slice(1).filter(function (option) {
+            return term && option.text.toLowerCase().includes(term);
+          });
+          Array.from(select.options).forEach(function (option, index) {
+            option.hidden = index > 0 && term !== '' && !matches.includes(option);
+          });
+          if (!term) {
+            searchMessage.textContent = 'Nhập mã hoặc tên phòng để tìm.';
+          } else if (!matches.length) {
+            select.value = '';
+            form.reset();
+            hiddenId.value = '';
+            searchMessage.textContent = 'Không tìm thấy phòng phù hợp.';
+          } else {
+            select.value = matches[0].value;
+            searchMessage.textContent = 'Đã tìm thấy phòng ' + matches[0].text + '.';
+            select.dispatchEvent(new Event('change'));
+          }
+        }
+
+        searchButton.addEventListener('click', findRoom);
+        search.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            findRoom();
+          }
+        });
+
+        select.addEventListener('change', async function () {
+          hiddenId.value = select.value;
+          error.hidden = true;
+          if (!select.value) { form.reset(); return; }
+          try {
+            const response = await fetch('/admin/room/' + encodeURIComponent(select.value));
+            if (!response.ok) throw new Error('load failed');
+            const room = await response.json();
+            form.elements.name.value = room.name || '';
+            form.elements.price.value = room.price ?? '';
+            form.elements.state.value = room.state || 'AVAILABLE';
+            form.elements.floor_chua.value = room.floor_chua ?? '';
+            form.elements.size.value = room.size ?? '';
+            form.elements.description.value = room.description || '';
+          } catch (_) {
+            error.hidden = false;
+          }
+        });
+      })();
+    </script>
 {% endblock %}
