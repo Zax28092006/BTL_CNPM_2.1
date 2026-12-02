@@ -1,0 +1,510 @@
+{% extends 'staff/base_staff.html' %}
+
+{% set active_staff_nav = 'a05' %}
+{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
+{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
+{% set filter_url = employees_url | default('') %}
+{% set create_url = employee_create_url | default('') %}
+{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
+{% set current_status = (request.args.get('status', '') if request is defined else '') %}
+{% set roles_list = employee_roles | default([
+  {'value': 'STAFF', 'label': 'Nhân viên lễ tân'},
+  {'value': 'ADMIN', 'label': 'Quản trị viên'}
+]) %}
+
+{% block title %}Tài khoản nhân viên (A05) — The Valentia Hotel &amp; Suites{% endblock %}
+{% block topbar_area %}Quản trị hệ thống{% endblock %}
+
+{% block content %}
+    <div class="gl-page-head">
+        <div>
+            <h1 class="mb-1">Admin's Hotel</h1>
+        </div>
+    </div>
+
+    {% if not current_user.is_authenticated %}
+        <div class="gl-alert gl-alert--info" role="status">
+            <div class="gl-alert__title">Yêu cầu đăng nhập</div>
+            <form method="post" action="/admin">
+                <div class="mb-3">
+                    <label for="loginUsername" class="form-label gl-label">Tên đăng nhập <span
+                            class="text-danger">*</span></label>
+                    <input type="text" class="form-control gl-input" id="loginUsername" name="username"
+                           placeholder="Nhập tên đăng nhập" required>
+                </div>
+                <div class="mb-3">
+                    <label for="loginPassword" class="form-label gl-label">Mật khẩu <span
+                            class="text-danger">*</span></label>
+                    <div class="input-group">
+                        <input type="password" class="form-control gl-input" id="loginPassword" name="password"
+                               placeholder="Nhập mật khẩu" required>
+                        <button type="button" class="btn btn-outline-secondary gl-btn gl-btn--sm" id="togglePasswordBtn"
+                                aria-label="Hiện hoặc ẩn mật khẩu">Hiện
+                        </button>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-primary gl-btn">Đăng nhập</button>
+                </div>
+            </form>
+        </div>
+    {% else %}
+        {% if page_message is defined and page_message %}#}
+            <div class="gl-alert gl-alert--success mb-4" role="status">{{ page_message }}</div>
+        {% endif %}
+        {% if delete_error is defined and delete_error %}
+            <div class="gl-alert gl-alert--danger mb-4" role="alert">
+                <div class="gl-alert__title">Không thể xóa phòng</div>
+                <p class="mb-0">{{ delete_error }}</p>
+            </div>
+        {% elif page_error is defined and page_error %}
+            <div class="gl-alert gl-alert--danger mb-4" role="alert">{{ page_error }}</div>
+        {% endif %}
+
+        <div class="gl-tab-bar" role="tablist" data-gl-tablist aria-label="Phân hệ quản lý phòng và giá">
+            <button id="a01TabBtnRooms" type="button" class="gl-tab-btn is-active" role="tab" aria-selected="true"
+                    aria-controls="a01TabRooms">Danh sách phòng
+            </button>
+            <button id="a01TabBtnAdd" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
+                    aria-controls="a01TabAddRoom">Thêm phòng
+            </button>
+            <button id="a01TabBtnPricing" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
+                    aria-controls="a01TabPricing">Giá phòng
+            </button>
+            <button id="a01TabBtnDeleting" type="button" class="gl-tab-btn" role="tab" aria-selected="false"
+                    aria-controls="a01TabDeleteRoom">Xóa phòng
+            </button>
+        </div>
+
+        <section id="a01TabRooms" role="tabpanel" aria-labelledby="a01TabBtnRooms" class="mb-4">
+            <form id="filter_room" class="gl-toolbar row g-2 align-items-end" method="get"
+                  action="/admin">
+                <div class="col-12 col-md-4">
+                    <label class="gl-label" for="name">Mã phòng / Tên phòng</label>
+                    <input id="name" name="name" type="search" class="form-control gl-input"
+                           placeholder="Tìm theo mã hoặc tên phòng (vd: 101)">
+                </div>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="gl-label" for="state">Tình trạng phòng</label>
+                    <select id="state" name="state" class="form-select gl-select">
+                        <option value="">Tất cả tình trạng</option>
+                        <option value="AVAILABLE">TRỐNG</option>
+                        <option value="FULL">ĐẦY</option>
+                        <option value="RESERVED">ĐÃ ĐẶT</option>
+                        <option value="MAINTENANCE">BẢO TRÌ</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button type="submit" class="btn btn-primary gl-btn gl-btn--sm">Lọc</button>
+                </div>
+            </form>
+            <div class="row g-3 mt-2">
+                <div class="row g-3">
+                    {% for r in rooms %}
+                        <div class="col-12 col-sm-6 col-md-4">
+                            <div class="card h-100 border rounded-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                        <h4 class="card-title h6 mb-0">{{ r.name }}</h4>
+                                        <span class="badge text-bg-secondary">#{{ r.id }}</span>
+                                    </div>
+
+                                    <div class="mb-2">
+                                        <span class="badge text-bg-info">{{ r.state }}</span>
+                                    </div>
+
+                                    <ul class="list-unstyled small mb-2">
+                                        <li>
+                                            <strong>Giá:</strong> {{ '{:,.0f}'.format(r.price) if r.price is not none else '—' }}
+                                            VNĐ/đêm
+                                        </li>
+                                        <li><strong>Sức chứa:</strong> {{ r.size if r.size is not none else '—' }} người
+                                        </li>
+                                        <li>
+                                            <strong>Tầng:</strong> {{ r.floor_chua if r.floor_chua is not none else '—' }}
+                                        </li>
+                                        <li><strong>Số khách hiện
+                                            tại:</strong> {{ r.guest_count if r.guest_count is not none else '—' }}
+                                            khách
+                                        </li>
+                                    </ul>
+
+                                    <p class="card-text small text-muted mb-0">
+                                        {{ r.description or 'Không có mô tả.' }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="col-12">
+                            <div class="alert alert-secondary mb-0">Chưa có dữ liệu phòng để hiển thị.</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section id="a01TabAddRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4" hidden>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h3 mb-1">Thêm phòng mới</h2>
+                    <p class="gl-helper mb-0">Điền thông tin phòng trước khi lưu.</p>
+                </div>
+                {% if not create_url %}
+                    <span class="gl-chip gl-chip--warning">Chưa kết nối lưu phòng</span>
+                {% endif %}
+            </div>
+
+            <div id="a01AddRoomNotice" class="gl-alert gl-alert--info mb-3" role="status" hidden>
+                Thông tin đã hợp lệ, nhưng chức năng tạo phòng và tải ảnh hiện chưa kết nối.
+            </div>
+
+            <form
+                    method="post"
+                    action="{{ url_for('add_room') }}">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-4 col-lg-3">
+                        <label class="gl-label" for="addRoomNumber">Số phòng<span
+                                class="gl-required-mark">*</span></label>
+                        <input id="room_number" name="room_number" type="text"
+                               class="form-control gl-input gl-tabular" placeholder="Vd: 101"
+                               data-gl-extended-field="true" required>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="addRoomState">Trạng thái phòng</label>
+                        <select id="state" name="state" class="form-select gl-select">
+                            <option value="AVAILABLE">Trống</option>
+                            <option value="RESERVED">Đã đặt</option>
+                            <option value="FULL">Đang có khách</option>
+                            <option value="MAINTENANCE">Bảo trì</option>
+                        </select>
+                    </div>
+                    <div class="col-4 col-md-1">
+                        <label class="gl-label" for="addRoomFloor">Tầng</label>
+                        <input id="floor_chua" name="floor_chua" type="number" min="1"
+                               class="form-control gl-input gl-tabular" placeholder="1" value="1">
+                    </div>
+                    <div class="col-4 col-md-1">
+                        <label class="gl-label" for="addRoomSize">Sức Chứa</label>
+                        <input id="size" name="size" type="number" min="1" max="6"
+                               class="form-control gl-input gl-tabular" value="3">
+                        <p id="addRoomGuestsError" class="gl-field-error" hidden></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="gl-label" for="addRoomDesc">Mô tả chi tiết</label>
+                        <textarea id="description" name="description" class="form-control gl-input gl-textarea"
+                                  rows="3"></textarea>
+                    </div>
+                    <div class="col-12 col-sm-4 col-lg-3">
+                        <label class="gl-label" for="addRoomPrice">Giá Phòng<span
+                                class="gl-required-mark">*</span></label></label>
+                        <input id="room_price" name="room_price" type="number"
+                               class="form-control gl-input gl-tabular"
+                               data-gl-extended-field="true" required>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button id="a01CreateSubmitBtn" type="submit" class="btn btn-primary gl-btn">Lưu phòng mới</button>
+                    <button id="a01CreateResetBtn" type="reset" class="gl-btn gl-btn-secondary">Làm mới biểu mẫu
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section id="a01TabPricing" role="tabpanel" aria-labelledby="a01TabBtnPricing" class="gl-panel mb-4" hidden>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h3 mb-1">Quản lý giá niêm yết theo phòng</h2>
+                    <p class="gl-helper mb-0">Cập nhật đơn giá từng phòng độc lập (VNĐ/đêm).</p>
+                </div>
+                {% if not price_save_url %}
+                    <span class="gl-chip gl-chip--warning">Chưa kết nối cập nhật giá</span>
+                {% endif %}
+            </div>
+
+            <div id="a01PriceSaveNotice" class="gl-alert gl-alert--info mb-3" role="status" hidden></div>
+            <div id="a01PriceErrorAlert" class="gl-alert gl-alert--danger mb-3" role="alert" hidden></div>
+
+            <form id="a01PriceForm"
+                  method="post"
+                  action="{{ price_save_url }}"
+                  data-gl-default-action="{{ price_save_url }}"
+                  novalidate>
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-4">
+                        <label class="gl-label" for="priceTargetRoom">Phòng cần chỉnh giá <span
+                                class="gl-required-mark">*</span></label>
+                        <select id="priceTargetRoom" name="room_id" class="form-select gl-select" required>
+                            <option value="">Chọn phòng từ danh sách</option>
+                            {% if rooms_list %}
+                                {% for r in rooms_list %}
+                                    {% set rp = namespace() %}
+                                    {{ extract_pricing_ns(r, rp) }}
+                                    <option value="{{ r.id | default(r.room_number) }}"
+                                            data-gl-room-number="{{ r.room_number | default(resolve_room_number(r) | trim) }}"
+                                            data-gl-type-name="{{ r.type_name | default('') }}"
+                                            data-gl-current-price="{{ rp.original_price if rp.has_price else '' }}"
+                                            data-gl-price-url="{{ r.price_update_url | default(price_save_url) }}">
+                                        {{ r.name }}{% if r.type_name %} ({{ r.type_name }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            {% else %}
+                                {% for code in default_room_codes %}
+                                    <option value="" disabled>{{ 'Phòng ' ~ code ~ ' (chưa có dữ liệu)' }}</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                        <p id="priceTargetRoomError" class="gl-field-error" hidden></p>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-2">
+                        <label class="gl-label" for="priceCurrentDisplay">Giá niêm yết hiện tại</label>
+                        <input id="priceCurrentDisplay" type="text" class="form-control gl-input gl-tabular" value="—"
+                               readonly>
+                    </div>
+
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <label class="gl-label" for="priceNewInput">Giá niêm yết mới (VNĐ/đêm) <span
+                                class="gl-required-mark">*</span></label>
+                        <input id="priceNewInput" name="list_price" type="number" min="0" step="1000"
+                               class="form-control gl-input gl-tabular" placeholder="Vd: 950000" required>
+                        <p id="priceNewFormatted" class="gl-helper mb-0"></p>
+                        <p id="priceNewInputError" class="gl-field-error" hidden></p>
+                    </div>
+                    <div class="col-12 col-md-9">
+                        <label class="gl-label" for="priceReasonInput">Ghi chú / Lý do điều chỉnh</label>
+                        <input id="priceReasonInput" name="reason" type="text" class="form-control gl-input"
+                               placeholder="Vd: Cập nhật bảng giá khởi điểm theo hạng phòng">
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <button id="a01PriceSubmitBtn" type="submit" class="btn btn-primary gl-btn w-100">Cập nhật giá
+                            phòng
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <section id="a01TabDeleteRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4" hidden>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h3 mb-1">Xóa phòng</h2>
+                    <p class="gl-helper mb-0">Điền thông tin phòng và chuẩn bị bộ ảnh trước khi lưu.</p>
+                </div>
+            </div>
+
+            <form
+                    method="post"
+                    action="{{ url_for('delete_room') }}">
+                <div class="row g-3">
+                    <div class="col-12 col-sm-4 col-lg-3">
+                        <label class="gl-label" for="addRoomNumber">Số phòng<span
+                                class="gl-required-mark">*</span></label>
+                        <select id="name_room_delete"
+                                name="name_room_delete"
+                                class="form-select gl-select"
+                                required>
+                            <option value="">-- Chọn phòng --</option>
+                            {% for r in rooms %}
+                                <option value="{{ r.name }}">{{ r.name }} ({{ r.state }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="confirmDeleteRoomCheckbox"
+                               name="confirm_delete"
+                               value="true">
+                        <label class="form-check-label" for="confirmDeleteRoomCheckbox">
+                            Chắc chắn xóa
+                        </label>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button id="a01DeleteSubmitBtn" type="submit" class="btn btn-danger gl-btn">Xóa</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <details id="a01ConnectionStatusPanel" class="gl-panel">
+            <summary class="fw-semibold" style="cursor:pointer;">Trạng thái kết nối chức năng (Quản lý phòng, giá &amp;
+                ưu đãi)
+            </summary>
+            <div class="gl-table-wrap mt-3">
+                <table class="gl-table gl-table--staff">
+                    <thead>
+                    <tr>
+                        <th scope="col">Chức năng</th>
+                        <th scope="col">Cấu hình đường dẫn</th>
+                        <th scope="col">Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>Thêm phòng mới (model cơ bản)</td>
+                        <td><code>room_create_url</code></td>
+                        <td>{{ 'Đã kết nối' if create_url else 'Chưa kết nối' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Cập nhật giá niêm yết theo phòng</td>
+                        <td><code>room_price_update_url</code> / <code>room.price_update_url</code></td>
+                        <td>{{ 'Đã kết nối' if price_save_url else 'Chưa kết nối' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Tạo / Sửa / Bật tắt ưu đãi</td>
+                        <td><code>promotion_create_url</code>, <code>toggle_url</code></td>
+                        <td>{{ 'Đã kết nối' if promo_save_url else 'Chưa kết nối' }}</td>
+                    </tr>
+                    <tr>
+                        <td>Upload &amp; lưu thứ tự gallery ảnh phòng</td>
+                        <td><code>room_gallery_upload_url</code></td>
+                        <td>{{ 'Đã kết nối' if upload_url else 'Chưa kết nối' }}</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    {% endif %}
+
+    <div id="employeeEditorDrawer" class="gl-drawer-backdrop" role="dialog" aria-modal="true"
+         aria-labelledby="employeeDrawerTitle" hidden>
+        <div class="gl-drawer-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h2 id="employeeDrawerTitle" class="h3 mb-0">Thông tin tài khoản nhân viên</h2>
+                <button id="closeEmployeeDrawerBtn" type="button" class="btn-close" aria-label="Đóng"></button>
+            </div>
+
+            <div id="a05EmployeeSaveNotice" class="gl-alert gl-alert--info mb-3" role="status" hidden>
+                Thông tin tài khoản đã hợp lệ. Chức năng lưu tài khoản nhân viên hiện đang được cập nhật.
+            </div>
+
+            <form id="employeeEditorForm" method="post" action="" novalidate>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="gl-label" for="empFieldName">Họ và tên <span
+                                class="gl-required-mark">*</span></label>
+                        <input id="empFieldName" name="name" type="text" class="form-control gl-input" required>
+                        <p id="empFieldNameError" class="gl-field-error" hidden></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="gl-label" for="empFieldUsername">Tên đăng nhập <span
+                                class="gl-required-mark">*</span></label>
+                        <input id="empFieldUsername" name="username" type="text"
+                               class="form-control gl-input gl-tabular" required>
+                        <p id="empFieldUsernameError" class="gl-field-error" hidden></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="gl-label" for="empFieldEmail">Email <span
+                                class="gl-required-mark">*</span></label>
+                        <input id="empFieldEmail" name="email" type="email" class="form-control gl-input" required>
+                        <p id="empFieldEmailError" class="gl-field-error" hidden></p>
+                    </div>
+                    <div class="col-12">
+                        <label class="gl-label" for="empFieldRole">Vai trò</label>
+                        <select id="empFieldRole" name="role" class="form-select gl-select">
+                            {% for rl in roles_list %}
+                                <option value="{{ rl.value }}">{{ rl.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div id="empInitialPasswordRow" class="col-12">
+                        <label class="gl-label" for="empFieldPassword">Mật khẩu ban đầu</label>
+                        <input id="empFieldPassword" name="password" type="password" class="form-control gl-input"
+                               autocomplete="new-password">
+                        <p class="gl-helper mb-0">Để trống nếu dùng quy trình cấp mật khẩu từ quản trị.</p>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary gl-btn">Lưu tài khoản</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="toggleEmployeeModal" tabindex="-1" aria-labelledby="toggleEmployeeModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="toggleEmployeeModalLabel">Cập nhật trạng thái tài khoản</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="toggleEmployeeMessage" class="mb-2"></p>
+                    <div id="a05ToggleNotice" class="gl-alert gl-alert--info mb-0" role="status" hidden>
+                        Chức năng cập nhật trạng thái tài khoản nhân viên hiện đang được cập nhật.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary" data-bs-dismiss="modal">Hủy
+                    </button>
+                    <form id="toggleEmployeeForm" method="post" action="">
+                        <button id="toggleEmployeeConfirmBtn" type="submit" class="btn btn-primary gl-btn gl-btn--sm">
+                            Xác nhận
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-labelledby="resetPasswordModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="resetPasswordModalLabel">Đặt lại mật khẩu nhân viên</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Xác nhận yêu cầu đặt lại mật khẩu cho tài khoản <strong id="resetEmployeeName">nhân
+                        viên</strong>?</p>
+                    <div id="a05ResetNotice" class="gl-alert gl-alert--info mb-0" role="status" hidden>
+                        Chức năng đặt lại mật khẩu nhân viên hiện đang được cập nhật.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary" data-bs-dismiss="modal">Hủy
+                    </button>
+                    <form id="resetPasswordForm" method="post" action="">
+                        <button type="submit" class="btn btn-primary gl-btn gl-btn--sm">Xác nhận đặt lại</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteEmployeeModal" tabindex="-1" aria-labelledby="deleteEmployeeModalLabel"
+         aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="deleteEmployeeModalLabel">Xác nhận xóa tài khoản</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Xóa tài khoản nhân viên <strong id="deleteEmployeeName">này</strong>? Hành động này
+                        không thể hoàn tác.</p>
+                    <div id="a05DeleteNotice" class="gl-alert gl-alert--info mb-0" role="status" hidden>
+                        Chức năng xóa tài khoản nhân viên hiện đang được cập nhật.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary" data-bs-dismiss="modal">Hủy
+                    </button>
+                    <form id="deleteEmployeeForm" method="post" action="">
+                        <button type="submit" class="gl-btn gl-btn--sm gl-btn-danger-outline">Xóa tài khoản</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{{ url_for('static', filename='js/admin-pages.js') }}"></script>
+{% endblock %}
