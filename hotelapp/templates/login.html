@@ -14,23 +14,83 @@
 {% set safe_next = raw_next if (raw_next and raw_next.startswith('/') and not raw_next.startswith('//')) else '' %}
 {% set login_reason = (request.args.get('reason', '') if request is defined else '') %}
 {% set server_msg = msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '') %}
+{% set val_username = form_data.username if (form_data is defined and form_data) else (request.form.get('username', '') if request is defined else '') %}
 
 {% block title %}Đăng nhập | The Valentia Hotel &amp; Suites{% endblock %}
+
+{% block extra_head %}
+<style>
+  .gl-auth-visual {
+    position: relative;
+    overflow: hidden;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 32px;
+    border-radius: var(--gl-radius-md);
+    border: 1px solid var(--gl-rule);
+    background-color: var(--gl-navy-900);
+    color: var(--gl-on-dark);
+  }
+
+  .gl-auth-visual__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gl-auth-visual__overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(11, 29, 58, 0.72);
+  }
+
+  .gl-auth-visual__body {
+    position: relative;
+    z-index: 1;
+  }
+
+  .gl-auth-visual__eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gl-gold);
+    margin-bottom: 8px;
+  }
+
+  .gl-auth-visual__quote {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--gl-on-dark);
+    margin: 0;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
 <section class="gl-auth-section" aria-labelledby="loginPageTitle">
   <div class="gl-container gl-container--public">
-    <div class="gl-auth-shell">
-      <div class="gl-auth-aside">
-        <h1 id="loginPageTitle" class="mb-3">Đăng nhập hệ thống</h1>
-        <p class="gl-home-copy mb-0">
-          Sử dụng tài khoản của bạn tại The Valentia Hotel &amp; Suites để theo dõi thông tin đặt phòng, phiếu thuê và hóa đơn lưu trú.
-        </p>
+    <div class="gl-auth-shell align-items-stretch">
+      <div class="gl-auth-visual d-none d-lg-flex">
+        <img class="gl-auth-visual__img"
+             src="{{ url_for('static', filename='images/hotel-spaces/demo-lobby-reception-01.jpg') }}"
+             alt="Không gian sảnh đón tiếp tại The Valentia Hotel &amp; Suites">
+        <div class="gl-auth-visual__overlay" aria-hidden="true"></div>
+        <div class="gl-auth-visual__body">
+          <p class="gl-auth-visual__eyebrow">The Valentia Hotel &amp; Suites</p>
+          <p class="gl-auth-visual__quote">Xem đặt phòng, phiếu thuê và hóa đơn của bạn.</p>
+        </div>
       </div>
 
       <div class="gl-auth-card">
-        <h2 class="mb-2 d-lg-none">Đăng nhập</h2>
-        <p class="gl-helper mb-3">Trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
+        <h1 id="loginPageTitle" class="h2 mb-1">Đăng nhập</h1>
+        <p class="gl-helper mt-0 mb-3">Các trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
 
         {% if login_reason == 'booking' or ('/booking' in safe_next) %}
         <div id="loginBookingPrompt" class="gl-alert gl-alert--info mb-3" role="status">
@@ -41,8 +101,7 @@
 
         {% if server_msg %}
         <div class="gl-alert gl-alert--danger mb-3" role="alert">
-          <div class="gl-alert__title">Đăng nhập không thành công</div>
-          <p class="mb-0">Tên đăng nhập hoặc mật khẩu chưa chính xác. Vui lòng kiểm tra lại.</p>
+          <p class="mb-0">{{ server_msg if (server_msg is string and server_msg|length > 0) else 'Tên đăng nhập hoặc mật khẩu không đúng.' }}</p>
         </div>
         {% endif %}
 
@@ -55,15 +114,18 @@
           {% if safe_next %}
           <input type="hidden" id="loginNextInput" name="next" value="{{ safe_next }}">
           {% endif %}
+
           <div class="mb-3">
             <label class="gl-label" for="loginUsername">Tên đăng nhập <span class="gl-required-mark">*</span></label>
             <input id="loginUsername"
                    name="username"
                    type="text"
                    class="form-control gl-input"
-                   value="{{ form_data.username if (form_data is defined and form_data) else (request.form.get('username', '') if request is defined else '') }}"
+                   value="{{ val_username }}"
+                   placeholder="Nhập tên đăng nhập"
                    autocomplete="username"
                    aria-describedby="loginUsernameError"
+                   autofocus
                    required>
             <p id="loginUsernameError" class="gl-field-error" hidden></p>
           </div>
@@ -75,12 +137,14 @@
                      name="password"
                      type="password"
                      class="form-control gl-input"
+                     placeholder="Nhập mật khẩu"
                      autocomplete="current-password"
                      aria-describedby="loginPasswordError"
                      required>
               <button type="button"
                       class="gl-password-toggle"
                       data-gl-toggle-password="loginPassword"
+                      aria-label="Hiện hoặc ẩn mật khẩu"
                       aria-pressed="false">Hiện</button>
             </div>
             <p id="loginPasswordError" class="gl-field-error" hidden></p>
@@ -91,8 +155,9 @@
           </div>
         </form>
 
-        <div class="mt-4 pt-3 border-top gl-helper">
-          Khách hàng chưa có tài khoản? <a href="{{ url_for('register_view') }}">Đăng ký tài khoản khách hàng</a>
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 gl-helper">
+          <span>Chưa có tài khoản?</span>
+          <a href="{{ url_for('register_view') }}" class="fw-semibold">Đăng ký tài khoản</a>
         </div>
       </div>
     </div>

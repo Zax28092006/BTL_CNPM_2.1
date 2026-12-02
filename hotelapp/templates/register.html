@@ -3,18 +3,12 @@
 {% set active_nav = '' %}
 {% set home_url = url_for('index') %}
 {% set home_nav_href = home_url %}
-{% set rooms_nav_href = home_url ~ '#homeRooms' %}
-{% set policy_nav_href = home_url ~ '#homeAbout' %}
-{% set contact_nav_href = '#footerInfo' %}
-{% set policy_link = home_url ~ '#homeAbout' %}
+{% set rooms_nav_href = room_search_url if (room_search_url is defined and room_search_url) else (home_url ~ '#homeRooms') %}
+{% set policy_nav_href = policy_page_url if (policy_page_url is defined and policy_page_url) else (home_url ~ '#homeAbout') %}
+{% set contact_nav_href = contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo' %}
+{% set policy_link = policy_page_url | default('') %}
 {% set show_primary_cta = false %}
 {% set footer_show_stay_info = false %}
-{% set footer_nav_items = [
-  {'label': 'Trang chủ', 'href': home_url},
-  {'label': 'Phòng', 'href': home_url ~ '#homeRooms'},
-  {'label': 'Quy định', 'href': home_url ~ '#homeAbout'},
-  {'label': 'Liên hệ', 'href': '#footerInfo'}
-] %}
 
 {% set server_msg = msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '') %}
 {% set val_name = form_data.name if (form_data is defined and form_data) else (request.form.get('name', '') if request is defined else '') %}
@@ -23,31 +17,83 @@
 {% set val_phone = form_data.phone_number if (form_data is defined and form_data) else (request.form.get('phone_number', '') if request is defined else '') %}
 {% set val_user = form_data.username if (form_data is defined and form_data) else (request.form.get('username', '') if request is defined else '') %}
 
-{% block title %}Đăng ký khách hàng | The Valentia Hotel &amp; Suites{% endblock %}
+{% block title %}Đăng ký tài khoản | The Valentia Hotel &amp; Suites{% endblock %}
+
+{% block extra_head %}
+<style>
+  @media (min-width: 992px) {
+    .gl-auth-aside--sticky {
+      position: sticky;
+      top: 88px;
+    }
+  }
+
+  .gl-input,
+  select.form-select.gl-select {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  select.form-select.gl-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding: 0 40px 0 12px;
+    line-height: 42px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: var(--gl-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%230B1D3A' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+  }
+
+  .gl-field-error[hidden],
+  .gl-strength-meter[hidden],
+  .gl-helper[hidden] {
+    display: none !important;
+  }
+
+  .gl-reg-section-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gl-navy-900);
+    padding-bottom: 8px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--gl-rule);
+  }
+</style>
+{% endblock %}
 
 {% block content %}
 <section class="gl-auth-section" aria-labelledby="registerPageTitle">
   <div class="gl-container gl-container--public">
     <div class="gl-auth-shell">
-      <div class="gl-auth-aside">
-        <h1 id="registerPageTitle" class="mb-3">Đăng ký tài khoản khách hàng</h1>
-        <p class="gl-home-copy">
-          Tạo tài khoản cá nhân để thuận tiện quản lý thông tin lưu trú tại The Valentia Hotel &amp; Suites.
+      <div class="gl-auth-aside gl-auth-aside--sticky">
+        <p class="text-uppercase small fw-semibold mb-2" style="letter-spacing: 0.08em; color: var(--gl-gold-ink);">
+          The Valentia Hotel &amp; Suites
         </p>
-        <ul class="gl-home-room-card__specs mt-3">
-          <li>Theo dõi các phiếu đặt phòng trực tuyến</li>
-          <li>Xem phiếu thuê phòng và thông tin lưu trú</li>
-          <li>Tra cứu và in hóa đơn thanh toán nhanh chóng</li>
+        <h1 id="registerPageTitle" class="mb-3">Đăng ký tài khoản</h1>
+        <p class="gl-home-copy mb-3">
+          Tạo tài khoản cá nhân để đặt phòng trực tuyến và theo dõi thông tin lưu trú tại khách sạn.
+        </p>
+        <ul class="gl-home-room-card__specs mb-0">
+          <li>Theo dõi lịch sử đặt phòng</li>
+          <li>Xem phiếu thuê phòng nhanh chóng</li>
+          <li>Tra cứu hóa đơn thanh toán</li>
         </ul>
       </div>
 
       <div class="gl-auth-card">
-        <h2 class="mb-2 d-lg-none">Đăng ký tài khoản</h2>
-        <p class="gl-helper mb-3">Chỉ dành cho khách hàng. Trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
+        <h2 class="h3 mb-1">Tạo tài khoản</h2>
+        <p class="gl-helper mt-0 mb-3">Các trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
 
         {% if server_msg %}
         <div class="gl-alert gl-alert--danger mb-3" role="alert">
-          <div class="gl-alert__title">Không thể hoàn tất đăng ký</div>
           <p class="mb-0">{{ server_msg }}</p>
         </div>
         {% endif %}
@@ -60,14 +106,18 @@
         <form id="registerForm" method="post" action="{{ url_for('register_guest') }}" novalidate>
           <input id="regNationalityHidden" name="nationality" type="hidden" value="{{ val_nat }}">
 
-          <div class="row g-3">
+          <p class="gl-reg-section-title">1. Thông tin cá nhân</p>
+
+          <div class="row g-3 mb-4">
             <div class="col-12">
               <label class="gl-label" for="regName">Họ và tên <span class="gl-required-mark">*</span></label>
               <input id="regName"
                      name="name"
                      type="text"
+                     maxlength="50"
                      class="form-control gl-input"
                      value="{{ val_name }}"
+                     placeholder="Nhập họ và tên đầy đủ"
                      autocomplete="name"
                      aria-describedby="regNameError"
                      required>
@@ -82,54 +132,69 @@
               </select>
             </div>
 
-            <div id="regNationalityOtherWrap" class="col-12 col-sm-6" {{ '' if (val_nat and val_nat != 'Việt Nam') else 'hidden' }}>
-              <label class="gl-label" for="regNationalityOther">Tên quốc gia <span class="gl-required-mark">*</span></label>
-              <input id="regNationalityOther"
-                     type="text"
-                     class="form-control gl-input"
-                     value="{{ val_nat if (val_nat and val_nat != 'Việt Nam') else '' }}"
-                     placeholder="Nhập quốc tịch"
-                     aria-describedby="regNationalityError">
-            </div>
-            <p id="regNationalityError" class="gl-field-error col-12 mt-1 mb-0" hidden></p>
-
             <div class="col-12 col-sm-6">
-              <label id="regCccdLabel" class="gl-label" for="regCccd">{{ 'Số hộ chiếu' if (val_nat and val_nat != 'Việt Nam') else 'CMND / CCCD' }} <span class="gl-required-mark">*</span></label>
+              <label id="regCccdLabel" class="gl-label" for="regCccd">{{ 'Hộ chiếu' if (val_nat and val_nat != 'Việt Nam') else 'CMND / CCCD' }} <span class="gl-required-mark">*</span></label>
               <input id="regCccd"
                      name="cccd"
                      type="text"
+                     maxlength="15"
+                     inputmode="{{ 'text' if (val_nat and val_nat != 'Việt Nam') else 'numeric' }}"
                      class="form-control gl-input gl-tabular"
                      value="{{ val_cccd }}"
+                     placeholder="Nhập số định danh"
                      aria-describedby="regCccdError"
                      required>
               <p id="regCccdError" class="gl-field-error" hidden></p>
             </div>
 
-            <div class="col-12 col-sm-6">
+            <div id="regNationalityOtherWrap" class="col-12" {{ '' if (val_nat and val_nat != 'Việt Nam') else 'hidden' }}>
+              <label class="gl-label" for="regNationalityOther">Tên quốc gia <span class="gl-required-mark">*</span></label>
+              <input id="regNationalityOther"
+                     type="text"
+                     maxlength="50"
+                     class="form-control gl-input"
+                     value="{{ val_nat if (val_nat and val_nat != 'Việt Nam') else '' }}"
+                     placeholder="Nhập tên quốc tịch"
+                     aria-describedby="regNationalityError">
+            </div>
+
+            <div class="col-12">
+              <p id="regNationalityError" class="gl-field-error mt-0 mb-0" hidden></p>
+            </div>
+
+            <div class="col-12">
               <label class="gl-label" for="regPhone">Số điện thoại <span class="gl-required-mark">*</span></label>
               <input id="regPhone"
                      name="phone_number"
                      type="tel"
-                     inputmode="tel"
+                     maxlength="50"
+                     inputmode="numeric"
                      class="form-control gl-input gl-tabular"
                      value="{{ val_phone }}"
+                     placeholder="Ví dụ: 0901234567"
                      autocomplete="tel"
                      aria-describedby="regPhoneError"
                      required>
               <p id="regPhoneError" class="gl-field-error" hidden></p>
             </div>
+          </div>
 
+          <p class="gl-reg-section-title">2. Thông tin đăng nhập</p>
+
+          <div class="row g-3">
             <div class="col-12">
               <label class="gl-label" for="regUsername">Tên đăng nhập <span class="gl-required-mark">*</span></label>
               <input id="regUsername"
                      name="username"
                      type="text"
+                     maxlength="50"
                      class="form-control gl-input"
                      value="{{ val_user }}"
+                     placeholder="Nhập tên đăng nhập"
                      autocomplete="username"
                      aria-describedby="regUsernameHelp regUsernameError"
                      required>
-              <p id="regUsernameHelp" class="gl-helper">Tối thiểu 3 ký tự, không chứa khoảng trắng.</p>
+              <p id="regUsernameHelp" class="gl-helper mb-0">Tối thiểu 3 ký tự, không chứa khoảng trắng.</p>
               <p id="regUsernameError" class="gl-field-error" hidden></p>
             </div>
 
@@ -140,18 +205,20 @@
                        name="password"
                        type="password"
                        class="form-control gl-input"
+                       placeholder="Tạo mật khẩu"
                        autocomplete="new-password"
                        aria-describedby="regPasswordHelp regPasswordError"
                        required>
                 <button type="button"
                         class="gl-password-toggle"
                         data-gl-toggle-password="regPassword"
+                        aria-label="Hiện hoặc ẩn mật khẩu"
                         aria-pressed="false">Hiện</button>
               </div>
-              <div class="gl-strength-meter" aria-hidden="true">
+              <div id="regStrengthMeterWrap" class="gl-strength-meter" aria-hidden="true" hidden>
                 <div id="regPasswordStrengthBar" class="gl-strength-meter__bar"></div>
               </div>
-              <p id="regPasswordHelp" class="gl-helper">Tối thiểu 6 ký tự, nên kết hợp chữ cái và chữ số.</p>
+              <p id="regPasswordHelp" class="gl-helper mb-0">Tối thiểu 6 ký tự, nên kết hợp chữ cái và chữ số.</p>
               <p id="regPasswordError" class="gl-field-error" hidden></p>
             </div>
 
@@ -162,26 +229,43 @@
                        name="confirm"
                        type="password"
                        class="form-control gl-input"
+                       placeholder="Nhập lại mật khẩu"
                        autocomplete="new-password"
                        aria-describedby="regConfirmMatch regConfirmError"
                        required>
                 <button type="button"
                         class="gl-password-toggle"
                         data-gl-toggle-password="regConfirm"
+                        aria-label="Hiện hoặc ẩn mật khẩu xác nhận"
                         aria-pressed="false">Hiện</button>
               </div>
               <p id="regConfirmMatch" class="gl-helper mb-0" hidden></p>
               <p id="regConfirmError" class="gl-field-error" hidden></p>
             </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                <input class="form-check-input"
+                       type="checkbox"
+                       id="regAcceptPolicy"
+                       aria-describedby="regPolicyError"
+                       required>
+                <label class="form-check-label small" for="regAcceptPolicy">
+                  Tôi đồng ý với <a href="{{ policy_nav_href }}">Quy định đặt phòng</a> của khách sạn.
+                </label>
+              </div>
+              <p id="regPolicyError" class="gl-field-error" hidden></p>
+            </div>
           </div>
 
           <div class="d-grid gap-2 mt-4">
-            <button id="registerSubmitBtn" type="submit" class="btn btn-primary gl-btn">Đăng ký</button>
+            <button id="registerSubmitBtn" type="submit" class="btn btn-primary gl-btn">Đăng ký tài khoản</button>
           </div>
         </form>
 
-        <div class="mt-4 pt-3 border-top gl-helper">
-          Đã có tài khoản? <a href="{{ url_for('login_view') }}">Đăng nhập ngay</a>
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 gl-helper">
+          <span>Đã có tài khoản?</span>
+          <a href="{{ url_for('login_view') }}" class="fw-semibold">Quay lại đăng nhập</a>
         </div>
       </div>
     </div>
@@ -191,4 +275,55 @@
 
 {% block extra_scripts %}
 <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var pwInput = document.getElementById("regPassword");
+    var meterWrap = document.getElementById("regStrengthMeterWrap");
+    var natSelect = document.getElementById("regNationalitySelect");
+    var cccdInput = document.getElementById("regCccd");
+    var cccdLabel = document.getElementById("regCccdLabel");
+    var form = document.getElementById("registerForm");
+    var policyCheck = document.getElementById("regAcceptPolicy");
+    var policyErr = document.getElementById("regPolicyError");
+    var submitBtn = document.getElementById("registerSubmitBtn");
+
+    if (pwInput && meterWrap) {
+      pwInput.addEventListener("input", function () {
+        meterWrap.hidden = pwInput.value.length === 0;
+      });
+    }
+
+    if (natSelect && cccdInput) {
+      function syncIdLabelAndMode() {
+        var isOther = natSelect.value === "other";
+        cccdInput.setAttribute("inputmode", isOther ? "text" : "numeric");
+        if (cccdLabel) {
+          cccdLabel.innerHTML = (isOther ? "Hộ chiếu" : "CMND / CCCD") + ' <span class="gl-required-mark">*</span>';
+        }
+      }
+      natSelect.addEventListener("change", syncIdLabelAndMode);
+      syncIdLabelAndMode();
+    }
+
+    if (form && policyCheck && policyErr && window.ValentiaUi) {
+      form.addEventListener("submit", function (event) {
+        if (!policyCheck.checked) {
+          event.preventDefault();
+          window.ValentiaUi.setFieldError(policyCheck, policyErr, "Vui lòng đồng ý với Quy định đặt phòng.");
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Đăng ký tài khoản";
+          }
+        } else {
+          window.ValentiaUi.setFieldError(policyCheck, policyErr, "");
+        }
+      });
+      policyCheck.addEventListener("change", function () {
+        if (policyCheck.checked) {
+          window.ValentiaUi.setFieldError(policyCheck, policyErr, "");
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}

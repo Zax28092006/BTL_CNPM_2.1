@@ -1,0 +1,294 @@
+{% extends 'staff/base_staff.html' %}
+
+{% set active_staff_nav = 'a01' %}
+{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
+{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
+{% set server_error = page_error if (page_error is defined and page_error) else (error if (error is defined and error) else '') %}
+{% set server_msg = page_message if (page_message is defined and page_message) else (msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '')) %}
+{% set name_err = room_number_error if (room_number_error is defined and room_number_error) else (name_error if (name_error is defined and name_error) else '') %}
+
+{% set val_room_number = form_data.room_number if (form_data is defined and form_data) else (request.form.get('room_number', '') if request is defined else '') %}
+{% set val_price = form_data.room_price if (form_data is defined and form_data) else (request.form.get('room_price', '') if request is defined else '') %}
+{% set val_state = form_data.state if (form_data is defined and form_data) else (request.form.get('state', 'AVAILABLE') if request is defined else 'AVAILABLE') %}
+{% set val_floor = form_data.floor_chua if (form_data is defined and form_data) else (request.form.get('floor_chua', '') if request is defined else '') %}
+{% set val_size = form_data.size if (form_data is defined and form_data) else (max_guests_per_room | default(3)) %}
+{% set val_desc = form_data.description if (form_data is defined and form_data) else (request.form.get('description', '') if request is defined else '') %}
+
+{% block title %}Thêm phòng mới — The Valentia Hotel &amp; Suites{% endblock %}
+{% block topbar_area %}Quản trị hệ thống{% endblock %}
+
+{% block extra_head %}
+<style>
+  .gl-input,
+  select.form-select.gl-select {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  textarea.gl-input,
+  textarea.gl-textarea {
+    height: auto;
+    min-height: 76px;
+  }
+
+  select.form-select.gl-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    padding: 0 40px 0 12px;
+    line-height: 42px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background-color: var(--gl-paper);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%230B1D3A' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px 16px;
+  }
+
+  .gl-field-error[hidden] {
+    display: none !important;
+  }
+
+  .gl-image-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--gl-border);
+    border-radius: var(--gl-radius-md);
+    background-color: var(--gl-paper);
+  }
+
+  .gl-image-preview-box {
+    border: 1px solid var(--gl-rule);
+    border-radius: var(--gl-radius-md);
+    background-color: var(--gl-paper-2);
+    padding: 8px 12px;
+    min-height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .gl-sticky-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--gl-z-sticky);
+    background-color: var(--gl-paper);
+    border-top: 1px solid var(--gl-rule);
+    margin: 16px -20px -20px;
+    padding: 12px 20px;
+    border-bottom-left-radius: var(--gl-radius-md);
+    border-bottom-right-radius: var(--gl-radius-md);
+  }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="Đường dẫn trang">
+  <ol class="gl-breadcrumb">
+    <li><a href="{{ url_for('admin') }}">Quản lý phòng</a></li>
+    <li aria-hidden="true">/</li>
+    <li class="gl-breadcrumb__current" aria-current="page">Thêm phòng</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="gl-page-head mb-3 pb-2">
+  <div>
+    <h1 class="mb-1">Thêm phòng mới</h1>
+    <p class="gl-helper mt-0 mb-0">Các trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
+  </div>
+</div>
+
+{% if not can_view_admin %}
+<div class="gl-alert gl-alert--info" role="status">
+  <div class="gl-alert__title">Yêu cầu quyền Quản trị viên</div>
+  <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Quản trị viên để thêm phòng mới.</p>
+  <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('admin') }}">Đến trang đăng nhập quản trị</a>
+</div>
+{% else %}
+  {% if server_error %}
+  <div class="gl-alert gl-alert--danger mb-4" role="alert">
+    <div class="gl-alert__title">Không thể lưu phòng mới</div>
+    <p class="mb-0">{{ server_error }}</p>
+  </div>
+  {% endif %}
+
+  {% if server_msg %}
+  <div class="gl-alert gl-alert--success mb-4" role="status">
+    <p class="mb-0">{{ server_msg }}</p>
+  </div>
+  {% endif %}
+
+  <div class="gl-panel gl-panel--featured" style="padding: 20px;">
+    <form id="addRoomForm" method="post" action="{{ url_for('add_room') }}" enctype="multipart/form-data">
+      <div class="mb-2">
+        <h2 class="h5 mb-1">1. Thông tin phòng</h2>
+        <p class="gl-helper mt-0 mb-2">Thông tin cơ bản để hiển thị và quản lý phòng.</p>
+
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label class="gl-label" for="roomNumber">
+              Tên / Số phòng <span class="gl-required-mark">*</span>
+            </label>
+            <input id="roomNumber"
+                   name="room_number"
+                   type="text"
+                   maxlength="50"
+                   class="form-control gl-input gl-tabular {{ 'is-invalid' if name_err else '' }}"
+                   value="{{ val_room_number }}"
+                   placeholder="Ví dụ: Phòng 101"
+                   {% if name_err %}aria-invalid="true" aria-describedby="roomNumberError"{% endif %}
+                   required>
+            <p id="roomNumberError" class="gl-field-error" {{ '' if name_err else 'hidden' }}>{{ name_err }}</p>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="gl-label" for="roomPrice">
+              Đơn giá (đ / đêm) <span class="gl-required-mark">*</span>
+            </label>
+            <input id="roomPrice"
+                   name="room_price"
+                   type="number"
+                   min="0"
+                   step="1000"
+                   class="form-control gl-input gl-tabular"
+                   value="{{ val_price }}"
+                   placeholder="Ví dụ: 650000"
+                   required>
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-4">
+            <label class="gl-label" for="roomState">
+              Trạng thái ban đầu <span class="gl-required-mark">*</span>
+            </label>
+            <select id="roomState" name="state" class="form-select gl-select" required>
+              <option value="AVAILABLE" {{ 'selected' if val_state == 'AVAILABLE' else '' }}>Trống</option>
+              <option value="RESERVED" {{ 'selected' if val_state == 'RESERVED' else '' }}>Đã đặt</option>
+              <option value="FULL" {{ 'selected' if val_state == 'FULL' else '' }}>Đang thuê</option>
+              <option value="MAINTENANCE" {{ 'selected' if val_state == 'MAINTENANCE' else '' }}>Bảo trì</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <hr class="my-3">
+
+      <div class="mb-1">
+        <h2 class="h5 mb-1">2. Thông tin bổ sung</h2>
+        <p class="gl-helper mt-0 mb-2">Không bắt buộc.</p>
+
+        <div class="row g-3">
+          <div class="col-12 col-sm-6 col-md-3">
+            <label class="gl-label" for="roomFloor">Tầng</label>
+            <input id="roomFloor"
+                   name="floor_chua"
+                   type="number"
+                   min="1"
+                   class="form-control gl-input gl-tabular"
+                   value="{{ val_floor }}"
+                   placeholder="Ví dụ: 1">
+          </div>
+
+          <div class="col-12 col-sm-6 col-md-3">
+            <label class="gl-label" for="roomSize">Sức chứa tối đa</label>
+            <input id="roomSize"
+                   name="size"
+                   type="number"
+                   class="form-control gl-input gl-tabular"
+                   value="{{ val_size }}"
+                   readonly>
+            <p class="gl-helper mb-0">Áp dụng theo quy định khách sạn.</p>
+          </div>
+
+          <div class="col-12">
+            <label class="gl-label" for="roomDescription">Mô tả phòng</label>
+            <textarea id="roomDescription"
+                      name="description"
+                      rows="2"
+                      class="form-control gl-input gl-textarea"
+                      placeholder="Nhập mô tả ngắn gọn về không gian và đặc điểm phòng">{{ val_desc }}</textarea>
+          </div>
+
+          <div class="col-12 col-md-7">
+            <label class="gl-label" for="roomImageFile">Hình ảnh phòng</label>
+            <div class="gl-image-picker">
+              <label for="roomImageFile" class="gl-btn gl-btn--sm gl-btn-secondary mb-0">Chọn ảnh</label>
+              <span id="roomImageFileName" class="small text-muted text-truncate">Chưa chọn ảnh</span>
+              <input id="roomImageFile"
+                     name="image"
+                     type="file"
+                     accept=".jpg,.jpeg,.png,.webp"
+                     class="visually-hidden">
+            </div>
+            <p class="gl-helper mb-0">Chấp nhận định dạng .jpg, .jpeg, .png, .webp.</p>
+          </div>
+
+          <div class="col-12 col-md-5">
+            <div class="gl-image-preview-box">
+              <img id="roomImagePreview"
+                   src=""
+                   alt="Ảnh xem trước phòng"
+                   class="img-fluid rounded-1"
+                   style="max-height: 150px; object-fit: cover;"
+                   hidden>
+              <p id="roomImagePlaceholder" class="small text-muted mb-0">Ảnh xem trước sẽ hiển thị tại đây.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gl-sticky-actions d-flex flex-wrap justify-content-end align-items-center gap-2">
+        <a href="{{ url_for('admin') }}" class="gl-btn gl-btn-secondary">Hủy</a>
+        <button id="addRoomSubmitBtn" type="submit" class="btn btn-primary gl-btn">Lưu phòng</button>
+      </div>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var fileInput = document.getElementById("roomImageFile");
+    var fileNameEl = document.getElementById("roomImageFileName");
+    var previewImg = document.getElementById("roomImagePreview");
+    var placeholder = document.getElementById("roomImagePlaceholder");
+    if (!fileInput || !previewImg || !placeholder) {
+      return;
+    }
+
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        if (fileNameEl) {
+          fileNameEl.textContent = "Chưa chọn ảnh";
+        }
+        previewImg.src = "";
+        previewImg.hidden = true;
+        placeholder.hidden = false;
+        return;
+      }
+
+      if (fileNameEl) {
+        fileNameEl.textContent = file.name;
+      }
+
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        previewImg.src = ev.target && ev.target.result ? String(ev.target.result) : "";
+        previewImg.hidden = !previewImg.src;
+        placeholder.hidden = Boolean(previewImg.src);
+      };
+      reader.readAsDataURL(file);
+    });
+  })();
+</script>
+{% endblock %}

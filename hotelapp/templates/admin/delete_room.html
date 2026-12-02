@@ -1,0 +1,242 @@
+{% extends 'staff/base_staff.html' %}
+
+{% set active_staff_nav = 'a01' %}
+{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
+{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
+
+{% set state_labels = {
+  'AVAILABLE': 'Trống',
+  'FULL': 'Đang thuê',
+  'MAINTENANCE': 'Bảo trì',
+  'RESERVED': 'Đã đặt'
+} %}
+
+{% set req_room_id = (request.args.get('room_id', '') if request is defined else '') | trim %}
+{% set req_room_name = (request.args.get('name', '') if request is defined else '') | trim %}
+
+{% set ns = namespace(target_room=none) %}
+{% if room is defined and room %}
+  {% set ns.target_room = room %}
+{% elif selected_room is defined and selected_room %}
+  {% set ns.target_room = selected_room %}
+{% elif rooms is defined and rooms and (req_room_id or req_room_name) %}
+  {% for r in rooms %}
+    {% if req_room_id and (r.id | string) == req_room_id %}
+      {% set ns.target_room = r %}
+    {% elif req_room_name and (r.name | lower) == (req_room_name | lower) %}
+      {% set ns.target_room = r %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% set active_room = ns.target_room %}
+{% set server_error = delete_error if (delete_error is defined and delete_error) else (page_error if (page_error is defined and page_error) else (error if (error is defined and error) else (msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '')))) %}
+
+{% block title %}Xóa phòng — The Valentia Hotel &amp; Suites{% endblock %}
+{% block topbar_area %}Quản trị hệ thống{% endblock %}
+
+{% block extra_head %}
+<style>
+  .gl-btn-danger-solid {
+    background-color: var(--gl-danger);
+    border: 1px solid var(--gl-danger);
+    color: var(--gl-on-dark);
+    font-weight: 600;
+  }
+
+  .gl-btn-danger-solid:hover:not(:disabled) {
+    background-color: #911C12;
+    border-color: #911C12;
+    color: var(--gl-on-dark);
+  }
+
+  .gl-btn-danger-solid:disabled {
+    background-color: var(--gl-paper-2);
+    border-color: var(--gl-rule);
+    color: var(--gl-muted);
+    cursor: not-allowed;
+  }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="Đường dẫn trang">
+  <ol class="gl-breadcrumb">
+    <li><a href="{{ url_for('admin') }}">Quản lý phòng</a></li>
+    <li aria-hidden="true">/</li>
+    <li class="gl-breadcrumb__current" aria-current="page">Xóa phòng</li>
+  </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="gl-page-head">
+  <div>
+    <h1 class="mb-1">Xóa phòng</h1>
+    <p class="gl-helper mt-0 mb-0">Kiểm tra thông tin phòng trước khi xác nhận xóa.</p>
+  </div>
+</div>
+
+{% if not can_view_admin %}
+<div class="gl-alert gl-alert--info" role="status">
+  <div class="gl-alert__title">Yêu cầu quyền Quản trị viên</div>
+  <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Quản trị viên để thực hiện thao tác này.</p>
+  <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('admin') }}">Đến trang đăng nhập quản trị</a>
+</div>
+{% elif not active_room %}
+  {% if server_error %}
+  <div class="gl-alert gl-alert--danger mb-4" role="alert">
+    <div class="gl-alert__title">Không thể xóa phòng</div>
+    <p class="mb-0">{{ server_error }}</p>
+  </div>
+  {% endif %}
+
+  {% set empty_title = 'Chưa xác định phòng cần xóa' %}
+  {% set empty_desc = 'Vui lòng chọn thao tác Xóa từ đúng dòng phòng trong danh sách Quản lý phòng để tránh xóa nhầm.' %}
+  {% set empty_cta_href = url_for('admin') %}
+  {% set empty_cta_label = 'Về danh sách phòng' %}
+  {% include 'partials/_empty_state.html' %}
+{% else %}
+  {% set raw_state = active_room.state.value if (active_room.state is defined and active_room.state.value is defined) else (active_room.state | string) %}
+  {% set state_text = state_labels.get(raw_state, raw_state) %}
+  {% set has_tickets = (active_room.ordered_ticket is defined and active_room.ordered_ticket) or (active_room.receipt is defined and active_room.receipt) or (active_room.current_guest is defined and active_room.current_guest) %}
+  {% set cannot_delete = (has_related_records if (has_related_records is defined) else has_tickets) %}
+
+  {% if server_error %}
+  <div class="gl-alert gl-alert--danger mb-4" role="alert">
+    <div class="gl-alert__title">Không thể xóa phòng</div>
+    <p class="mb-0">{{ server_error }}</p>
+  </div>
+  {% endif %}
+
+  <div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-7">
+      <div class="gl-panel gl-panel--featured">
+        <h2 class="h4 mb-3">Xác nhận xóa {{ active_room.name }}</h2>
+
+        {% if cannot_delete %}
+        <div class="gl-alert gl-alert--danger mb-4" role="alert">
+          <div class="gl-alert__title">Không thể xóa phòng này</div>
+          <p class="mb-0">Phòng này đã có phiếu đặt/thuê nên không thể xóa. Bạn có thể chuyển sang Bảo trì.</p>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+          <form method="post" action="{{ url_for('update_room') }}">
+            <input type="hidden" name="room_id" value="{{ active_room.id }}">
+            <input type="hidden" name="name" value="{{ active_room.name }}">
+            <input type="hidden" name="price" value="{{ active_room.price if active_room.price is not none else 0 }}">
+            <input type="hidden" name="state" value="MAINTENANCE">
+            <input type="hidden" name="size" value="{{ active_room.size if active_room.size is not none else '' }}">
+            <input type="hidden" name="floor_chua" value="{{ active_room.floor_chua if active_room.floor_chua is not none else '' }}">
+            <input type="hidden" name="description" value="{{ active_room.description or '' }}">
+            <button type="submit" class="btn btn-primary gl-btn">Chuyển sang Bảo trì</button>
+          </form>
+          <a href="{{ url_for('admin') }}" class="gl-btn gl-btn-secondary">Giữ lại phòng</a>
+        </div>
+        {% else %}
+        <form id="deleteRoomForm" method="post" action="{{ url_for('delete_room') }}">
+          <input type="hidden" name="name_room_delete" value="{{ active_room.name }}">
+
+          <div class="gl-alert gl-alert--danger mb-4" role="alert">
+            <div class="gl-alert__title">Lưu ý trước khi xóa</div>
+            <p class="mb-0">
+              Xóa {{ active_room.name }} sẽ xóa vĩnh viễn thông tin phòng này và không thể hoàn tác.
+            </p>
+          </div>
+
+          <div class="form-check mb-4">
+            <input class="form-check-input"
+                   type="checkbox"
+                   id="confirmDeleteRoomCheckbox"
+                   name="confirm_delete"
+                   value="true"
+                   required>
+            <label class="form-check-label fw-medium" for="confirmDeleteRoomCheckbox">
+              Tôi đã kiểm tra thông tin và chắc chắn muốn xóa {{ active_room.name }}.
+            </label>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top">
+            <button id="deleteRoomSubmitBtn"
+                    type="submit"
+                    class="btn gl-btn gl-btn-danger-solid"
+                    disabled>
+              Xác nhận xóa phòng
+            </button>
+            <a href="{{ url_for('admin') }}" class="gl-btn gl-btn-secondary">Giữ lại phòng</a>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+      <aside id="deleteRoomDetailsCard" class="gl-folio" aria-label="Hồ sơ phòng">
+        <p class="text-uppercase small fw-semibold mb-1" style="letter-spacing: 0.08em; color: var(--gl-gold-ink);">Hồ sơ phòng</p>
+        <h2 class="h4 mb-3">{{ active_room.name }}</h2>
+
+        <div class="gl-folio__row gl-folio__row--dotted">
+          <span class="gl-folio__label">Trạng thái</span>
+          <span class="gl-folio__value">
+            {% set chip_state = raw_state %}
+            {% set chip_label = state_text %}
+            {% include 'partials/_status_chip.html' %}
+          </span>
+        </div>
+
+        <div class="gl-folio__row gl-folio__row--dotted">
+          <span class="gl-folio__label">Đơn giá</span>
+          <span class="gl-folio__value price-value">
+            {{ ('{:,.0f}'.format(active_room.price).replace(',', '.') ~ ' đ / đêm') if active_room.price is not none else '—' }}
+          </span>
+        </div>
+
+        <div class="gl-folio__row gl-folio__row--dotted">
+          <span class="gl-folio__label">Tầng</span>
+          <span class="gl-folio__value gl-tabular">
+            {{ active_room.floor_chua if active_room.floor_chua is not none else '—' }}
+          </span>
+        </div>
+
+        <div class="gl-folio__row gl-folio__row--dotted">
+          <span class="gl-folio__label">Sức chứa tối đa</span>
+          <span class="gl-folio__value gl-tabular">
+            {{ (active_room.size ~ ' khách') if active_room.size is not none else '—' }}
+          </span>
+        </div>
+
+        <div class="gl-folio__row gl-folio__row--dotted">
+          <span class="gl-folio__label">Số khách hiện tại</span>
+          <span class="gl-folio__value gl-tabular">
+            {{ (active_room.guest_count ~ ' khách') if active_room.guest_count is not none else '—' }}
+          </span>
+        </div>
+
+        <div class="gl-folio__note">
+          <p class="gl-label mb-1">Mô tả phòng</p>
+          <p class="gl-folio__note-text">{{ active_room.description or 'Không có mô tả.' }}</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var checkbox = document.getElementById("confirmDeleteRoomCheckbox");
+    var submitBtn = document.getElementById("deleteRoomSubmitBtn");
+    if (!checkbox || !submitBtn) {
+      return;
+    }
+
+    function syncDeleteButton() {
+      submitBtn.disabled = !checkbox.checked;
+    }
+
+    checkbox.addEventListener("change", syncDeleteButton);
+    syncDeleteButton();
+  })();
+</script>
+{% endblock %}
