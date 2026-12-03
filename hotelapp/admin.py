@@ -7,7 +7,6 @@ from hotelapp import controller
 
 from hotelapp import app, db
 from hotelapp.model import (
-    CurrentGuestInRoom,
     Employee,
     EmployeeRole,
     Guest,
@@ -71,16 +70,16 @@ class MonthlyRevenueView(BaseView):
             bill_start = max(receipt.check_in_date, start)
             bill_end = min(receipt.check_out_date, end)
             nights = max((bill_end - bill_start).days, 0)
-            amount = nights * (receipt.room.price or 0)
+            amount = nights * (receipt.ordered_room_ticket.room.price or 0)
             total += amount
-            room_label = receipt.room.name
+            room_label = receipt.ordered_room_ticket.room.name
             revenue_by_room[room_label] = revenue_by_room.get(room_label, 0) + amount
             receipt_rows.append({
                 "receipt": receipt,
                 "nights": nights,
                 "amount": amount,
             })
-            room_label = receipt.room.name
+            room_label = receipt.ordered_room_ticket.room.name
             if room_label not in revenue_by_room:
                 revenue_by_room[room_label] = {"name": room_label, "amount": 0, "rental_count": 0}
             revenue_by_room[room_label]["amount"] += amount
@@ -112,6 +111,5 @@ admin.add_view(AuthenticatedModelView(Room, db.session, name="Phòng"))
 admin.add_view(AuthenticatedModelView(Guest, db.session, name="Khách hàng"))
 admin.add_view(AuthenticatedModelView(Employee, db.session, name="Nhân viên"))
 admin.add_view(AuthenticatedModelView(OrderedRoomTicket, db.session, name="Phiếu đặt phòng"))
-admin.add_view(AuthenticatedModelView(CurrentGuestInRoom, db.session, name="Khách trong phòng"))
 admin.add_view(AuthenticatedModelView(Receipt, db.session, name="Hóa đơn"))
 admin.add_view(MonthlyRevenueView(name="Thống kê doanh thu", endpoint="monthly_revenue"))

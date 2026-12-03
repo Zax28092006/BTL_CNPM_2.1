@@ -55,23 +55,11 @@
         <div class="card">
           <img class="card-img-top" src="{{ url_for('static', filename='images/rooms/demo-interior-suite-01.jpg') }}" alt="Card image">
           <div class="card-body">
-            <h4 class="card-title">{{ r.name }}
-              {% if r.state.value == 'AVAILABLE' or r.state == 'AVAILABLE' %}
-                <span class="badge bg-success">AVAILABLE</span>
-              {% elif r.state.value == 'FULL' or r.state == 'FULL' %}
-                <span class="badge bg-danger">FULL</span>
-              {% elif r.state.value == 'MAINTENANCE' or r.state == 'MAINTENANCE' %}
-                <span class="badge bg-warning text-dark">MAINTENANCE</span>
-              {% elif r.state.value == 'RESERVED' or r.state == 'RESERVED' %}
-                <span class="badge bg-info text-dark">RESERVED</span>
-              {% else %}
-                <span class="badge bg-secondary">{{ r.state.value or r.state }}</span>
-              {% endif %}
-            </h4>
+            <h4 class="card-title">{{ r.name }}</h4>
             <p class="card-text">{{ r.description }}</p>
             <p class="card-text">{{ "{:,.0f}".format(r.price) }} VNĐ</p>
             <a href="#" class="btn btn-primary">Xem chi tiết</a>
-              <button class="btn btn-danger" >Đặt phòng</button>
+              <a class="btn btn-danger" href="{{ url_for('book_room', room_id=r.id) }}">Đặt phòng</a>
           </div>
         </div>
     </div>

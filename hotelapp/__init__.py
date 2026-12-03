@@ -8,7 +8,7 @@ app = Flask(__name__)
 app.secret_key = os.urandom(32)
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL",
-    "mysql+pymysql://root:Mck28092006@localhost/hoteldb?charset=utf8mb4",
+    "mysql+pymysql://root:12345678@localhost/hoteldb?charset=utf8mb4",
 )
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = True
 app.config['PAGE_SIZE'] = 6

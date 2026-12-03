@@ -2,8 +2,9 @@ from sqlalchemy.testing.pickleable import User
 
 from hotelapp import db, app
 from flask_sqlalchemy import SQLAlchemy, query
-from hotelapp.model import Guest, Employee,EmployeeRole,Room, RoomState
+from hotelapp.model import Guest, Employee, EmployeeRole, Room, RoomState, OrderedRoomTicket, OrderedRoomGuest, Receipt
 import bcrypt
+from datetime import date
 
 def hash_password(password):
     pw_bytes = password.encode('utf-8')
@@ -56,6 +57,9 @@ def load_room(name = None, state = None, page=1):
     start = (page - 1) * page_size
     return query.order_by(Room.id).slice(start, start + page_size).all()
 
+def load_all_rooms(name=None, state=None):
+    return _room_query(name=name, state=state).order_by(Room.id).all()
+
 def _room_query(name=None, state=None):
     query = Room.query
 
@@ -103,6 +107,48 @@ def update_room(room_id, name, price, state, size, floor_chua, description):
 
 def get_room_by_id(room_id):
     return Room.query.get(int(room_id))
+
+def room_available_for_dates(room_id, check_in, check_out):
+    room = get_room_by_id(room_id)
+    if not room or room.state in (RoomState.FULL, RoomState.MAINTENANCE):
+        return False
+    booking_conflict = OrderedRoomTicket.query.filter(
+        OrderedRoomTicket.room_id == room_id,
+        OrderedRoomTicket.check_in_date < check_out,
+        OrderedRoomTicket.check_out_date > check_in,
+    ).first()
+    receipt_conflict = Receipt.query.join(OrderedRoomTicket).filter(
+        OrderedRoomTicket.room_id == room_id,
+        Receipt.check_in_date < check_out,
+        Receipt.check_out_date > check_in,
+    ).first()
+    return not booking_conflict and not receipt_conflict
+
+def create_room_booking(guest_id, room_id, check_in, check_out, occupants):
+    ticket = OrderedRoomTicket(
+        guest_id=guest_id,
+        room_id=room_id,
+        check_in_date=check_in,
+        check_out_date=check_out,
+    )
+    db.session.add(ticket)
+    db.session.flush()
+    for occupant in occupants:
+        db.session.add(OrderedRoomGuest(booking_id=ticket.id, **occupant))
+    db.session.commit()
+    return ticket
+
+def load_guest_bookings(guest_id):
+    return (OrderedRoomTicket.query.filter_by(guest_id=guest_id)
+            .order_by(OrderedRoomTicket.id.desc()).all())
+
+def delete_guest_booking(ticket_id, guest_id):
+    ticket = OrderedRoomTicket.query.filter_by(id=ticket_id, guest_id=guest_id).first()
+    if not ticket:
+        return False
+    db.session.delete(ticket)
+    db.session.commit()
+    return True
 
 if __name__ == '__main__':
     with app.app_context():

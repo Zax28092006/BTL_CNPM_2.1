@@ -12,7 +12,6 @@
 <div class="gl-page-head">
   <div>
     <h1 class="mb-1">Báo cáo doanh thu theo tháng</h1>
-    <p class="gl-helper mb-0">Tổng hợp doanh thu, số lượt thuê và tỉ lệ đóng góp theo từng loại phòng.</p>
   </div>
   {% if can_view_admin and revenue_rows is defined and revenue_rows %}
   <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary gl-no-print" data-gl-print-trigger>In báo cáo</button>
@@ -52,23 +51,6 @@
   {% if report_error is defined and report_error %}
   <div class="gl-alert gl-alert--danger" role="alert">{{ report_error }}</div>
   {% elif revenue_rows is defined and revenue_rows %}
-    {% if revenue_summary is defined and revenue_summary %}
-    <div class="gl-kpi-grid">
-      {% if revenue_summary.total_revenue_display %}
-      <div class="gl-kpi-box">
-        <div class="gl-kpi-box__label">Tổng doanh thu</div>
-        <div class="gl-kpi-box__value price-value">{{ revenue_summary.total_revenue_display }}</div>
-      </div>
-      {% endif %}
-      {% if revenue_summary.total_rentals is defined %}
-      <div class="gl-kpi-box">
-        <div class="gl-kpi-box__label">Tổng lượt thuê</div>
-        <div class="gl-kpi-box__value gl-tabular">{{ revenue_summary.total_rentals }}</div>
-      </div>
-      {% endif %}
-    </div>
-    {% endif %}
-
     <div class="row g-4 align-items-start">
       <div class="col-12 col-xl-7">
         <div class="gl-table-wrap">
@@ -76,7 +58,7 @@
             <thead>
               <tr>
                 <th scope="col">STT</th>
-                <th scope="col">Loại phòng</th>
+                <th scope="col">Phòng</th>
                 <th scope="col" class="table-numeric">Doanh thu</th>
                 <th scope="col" class="table-numeric">Số lượt thuê</th>
                 <th scope="col" class="table-numeric">Tỉ lệ</th>
@@ -109,10 +91,10 @@
 
       <div class="col-12 col-xl-5">
         <div class="gl-panel">
-          <h2 class="h3 mb-3">Biểu đồ doanh thu theo loại phòng</h2>
+          <h2 class="h3 mb-3">Biểu đồ doanh thu theo phòng</h2>
           <div class="gl-chart-stage">
             <canvas id="monthlyRevenueChart"
-                    aria-label="Biểu đồ cột đứng doanh thu theo loại phòng"
+                    aria-label="Biểu đồ cột đứng doanh thu theo phòng"
                     data-gl-chart-canvas
                     data-gl-axis="x"
                     data-gl-dataset-label="Doanh thu (VNĐ)"
@@ -127,6 +109,58 @@
     {% set empty_desc = 'Chưa có dữ liệu doanh thu trong kỳ được chọn.' %}
     {% include 'partials/_empty_state.html' %}
   {% endif %}
+
+  <section class="mt-4" aria-labelledby="roomUsageTitle">
+    <div class="gl-page-head">
+      <div>
+        <h1 id="roomUsageTitle" class="h2 mb-1">Tần suất sử dụng phòng theo tháng</h1>
+      </div>
+    </div>
+    {% if not report_error and room_usage_rows is defined and room_usage_rows %}
+    <div class="row g-4 align-items-start">
+      <div class="col-12 col-xl-7">
+        <div class="gl-table-wrap">
+          <table class="gl-table gl-table--staff">
+            <thead>
+              <tr>
+                <th scope="col">STT</th>
+                <th scope="col">Phòng</th>
+                <th scope="col" class="table-numeric">Số ngày thuê</th>
+                <th scope="col" class="table-numeric">Tỉ lệ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in room_usage_rows %}
+              <tr>
+                <td class="gl-tabular">{{ loop.index }}</td>
+                <td>{{ row.room_name }}</td>
+                <td class="table-numeric gl-tabular">{{ row.rented_days }}</td>
+                <td class="table-numeric gl-tabular">{{ row.ratio_display }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-12 col-xl-5">
+        <div class="gl-panel">
+          <h3 class="h3 mb-3">Biểu đồ tần suất sử dụng phòng</h3>
+          <div class="gl-chart-stage">
+            <canvas id="monthlyRoomUsageChart"
+                    aria-label="Biểu đồ số ngày thuê theo phòng"
+                    data-gl-chart-canvas
+                    data-gl-axis="x"
+                    data-gl-dataset-label="Số ngày thuê"
+                    data-gl-labels='{{ room_usage_chart_labels | tojson }}'
+                    data-gl-values='{{ room_usage_chart_values | tojson }}'></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% elif not report_error %}
+    <p class="gl-helper">Chưa có phòng được thuê trong tháng này.</p>
+    {% endif %}
+  </section>
 {% endif %}
 {% endblock %}
 
@@ -134,7 +168,7 @@
   {% if can_view_admin %}
   <script src="{{ url_for('static', filename='js/admin-pages.js') }}"></script>
   {% endif %}
-  {% if can_view_admin and revenue_rows is defined and revenue_rows %}
+  {% if can_view_admin and ((revenue_rows is defined and revenue_rows) or (room_usage_rows is defined and room_usage_rows)) %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
   <script src="{{ url_for('static', filename='js/admin-charts.js') }}"></script>
   {% endif %}

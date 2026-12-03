@@ -4,65 +4,6 @@
   var ui = window.ValentiaUi;
 
   function initBookingDrawerAndCancel() {
-    var drawer = document.getElementById("bookingDetailDrawer");
-    var closeBtn = document.getElementById("closeC02DrawerBtn");
-    if (drawer) {
-      var lastBtn = null;
-      var closeDrawer = function () {
-        drawer.hidden = true;
-        if (lastBtn) {
-          lastBtn.focus();
-        }
-      };
-      document.querySelectorAll("[data-gl-open-booking-detail]").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          lastBtn = btn;
-          var info = {};
-          try {
-            info = JSON.parse(btn.getAttribute("data-gl-booking") || "{}");
-          } catch (e) {
-            info = {};
-          }
-          setText("c02DrawerCode", info.code || "—");
-          setText("c02DrawerRoom", (info.room_name || "—") + (info.room_type ? (" · " + info.room_type) : ""));
-          setText("c02DrawerDates", (info.check_in_display || "—") + " – " + (info.check_out_display || "—"));
-          setText("c02DrawerGuests", info.guest_count ? info.guest_count + " khách" : "—");
-          setText("c02DrawerStatus", info.status_label || info.status || "—");
-          setText("c02DrawerPayStatus", info.payment_status_label || (info.payment_status === "paid" ? "Đã thanh toán" : (info.payment_status === "unpaid" ? "Chưa thanh toán" : "Chưa có thông tin")));
-          setText("c02DrawerRentalStatus", info.rental_status_label || info.rental_status || "Chưa nhận phòng");
-          setText("c02DrawerTotal", info.total_display || "—");
-          setText("c02DrawerInvoiceInfo", info.invoice_code ? info.invoice_code : (info.invoice_url ? "Đã phát hành" : "Chưa có hóa đơn"));
-          var invLink = document.getElementById("c02DrawerInvoiceLink");
-          if (invLink) {
-            if (info.invoice_url) {
-              invLink.href = info.invoice_url;
-              invLink.hidden = false;
-              invLink.textContent = info.payment_status === "unpaid" ? "Xem / Thanh toán hóa đơn" : "Xem hóa đơn";
-            } else {
-              invLink.hidden = true;
-            }
-          }
-          drawer.hidden = false;
-          if (closeBtn) {
-            closeBtn.focus();
-          }
-        });
-      });
-      if (closeBtn) {
-        closeBtn.addEventListener("click", closeDrawer);
-      }
-      drawer.addEventListener("click", function (ev) {
-        if (ev.target === drawer) {
-          closeDrawer();
-        }
-      });
-      document.addEventListener("keydown", function (ev) {
-        if (ev.key === "Escape" && !drawer.hidden) {
-          closeDrawer();
-        }
-      });
-    }
-
     var modalEl = document.getElementById("cancelBookingModal");
     var cancelForm = document.getElementById("cancelBookingForm");
     var codeLabel = document.getElementById("cancelBookingCode");

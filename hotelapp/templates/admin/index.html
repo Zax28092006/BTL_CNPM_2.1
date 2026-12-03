@@ -79,20 +79,20 @@
 
         <section id="a01TabRooms" role="tabpanel" aria-labelledby="a01TabBtnRooms" class="mb-4">
             <form id="filter_room" class="gl-toolbar row g-2 align-items-end" method="get"
-                  action="/admin">
+                  action="{{ url_for('admin') }}">
                 <div class="col-12 col-md-4">
                     <label class="gl-label" for="name">Mã phòng / Tên phòng</label>
                     <input id="name" name="name" type="search" class="form-control gl-input"
-                           placeholder="Tìm theo mã hoặc tên phòng (vd: 101)">
+                           value="{{ current_name | default('') }}" placeholder="Tìm theo mã hoặc tên phòng (vd: 101)">
                 </div>
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="gl-label" for="state">Tình trạng phòng</label>
                     <select id="state1" name="state" class="form-select gl-select">
-                        <option value="">Tất cả tình trạng</option>
-                        <option value="AVAILABLE">TRỐNG</option>
-                        <option value="FULL">ĐẦY</option>
-                        <option value="RESERVED">ĐÃ ĐẶT</option>
-                        <option value="MAINTENANCE">BẢO TRÌ</option>
+                        <option value="" {{ 'selected' if not current_state else '' }}>Tất cả tình trạng</option>
+                        <option value="AVAILABLE" {{ 'selected' if current_state == 'AVAILABLE' else '' }}>TRỐNG</option>
+                        <option value="FULL" {{ 'selected' if current_state == 'FULL' else '' }}>ĐẦY</option>
+                        <option value="RESERVED" {{ 'selected' if current_state == 'RESERVED' else '' }}>ĐÃ ĐẶT</option>
+                        <option value="MAINTENANCE" {{ 'selected' if current_state == 'MAINTENANCE' else '' }}>BẢO TRÌ</option>
                     </select>
                 </div>
                 <div class="col-12 col-md-auto">
@@ -143,6 +143,17 @@
                     {% endfor %}
                 </div>
             </div>
+            {% if pages > 1 %}
+            <nav aria-label="Phân trang danh sách phòng quản trị">
+                <ul class="pagination justify-content-center mt-3">
+                    {% for i in range(1, pages + 1) %}
+                    <li class="page-item {{ 'active' if i == current_page else '' }}">
+                        <a class="page-link" href="{{ url_for('admin', page=i, name=current_name, state=current_state) }}">{{ i }}</a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% endif %}
         </section>
 
         <section id="a01TabAddRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4" hidden>
@@ -232,7 +243,7 @@
                                 class="form-select gl-select"
                                 required>
                             <option value="">-- Chọn phòng --</option>
-                            {% for r in rooms %}
+                            {% for r in all_rooms %}
                                 <option value="{{ r.name }}">{{ r.name }} ({{ r.state }})</option>
                             {% endfor %}
                         </select>
@@ -269,7 +280,7 @@
                     <label class="gl-label" for="editRoomId">Chọn phòng</label>
                     <select id="editRoomId" class="form-select gl-select">
                         <option value="">-- Chọn phòng --</option>
-                        {% for r in rooms %}
+                        {% for r in all_rooms %}
                         <option value="{{ r.id }}">#{{ r.id }} — {{ r.name }}</option>
                         {% endfor %}
                     </select>

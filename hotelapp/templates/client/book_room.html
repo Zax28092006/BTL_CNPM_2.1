@@ -1,0 +1,161 @@
+{% extends 'client/base_client.html' %}
+
+{% set active_client_nav = 'booking' %}
+{% set show_client_bottom_nav = true %}
+
+{% block title %}Đặt {{ room.name }} — The Valentia Hotel &amp; Suites{% endblock %}
+
+{% block content %}
+<div class="gl-container gl-container--client">
+  <h1 class="mb-2">Đặt phòng {{ room.name }}</h1>
+
+  {% if booking_error %}
+  <div class="gl-alert gl-alert--danger mb-3" role="alert">{{ booking_error }}</div>
+  {% endif %}
+
+  <div class="gl-panel gl-panel--featured">
+    <p><strong>Phòng:</strong> {{ room.name }}</p>
+    <p><strong>Giá tham khảo:</strong> {{ '{:,.0f}'.format(room.price or 0) }} VNĐ/đêm</p>
+    <form id="roomBookingForm" method="post" action="{{ url_for('book_room', room_id=room.id) }}"
+          data-availability-url="{{ url_for('check_room_availability', room_id=room.id) }}">
+      <div class="row g-3">
+        <div class="col-12 col-sm-6">
+          <label class="gl-label" for="checkInDate">Ngày nhận phòng</label>
+          <input id="checkInDate" name="check_in" type="date" class="form-control gl-input" min="{{ today }}" value="{{ check_in }}" required>
+        </div>
+        <div class="col-12 col-sm-6">
+          <label class="gl-label" for="checkOutDate">Ngày trả phòng</label>
+          <input id="checkOutDate" name="check_out" type="date" class="form-control gl-input" min="{{ tomorrow }}" value="{{ check_out }}" required>
+        </div>
+      </div>
+      <div id="roomAvailabilityStatus" class="gl-alert gl-alert--info mt-3" role="status" aria-live="polite" hidden></div>
+
+      <div class="mt-4">
+        <label class="gl-label" for="occupantCount">Số người lưu trú</label>
+        <input id="occupantCount" name="occupant_count" type="number" min="1" max="3" value="{{ occupant_count }}" class="form-control gl-input" required>
+      </div>
+      <div id="occupantFields" class="row g-3 mt-1">
+        {% for person in occupant_rows %}
+        <div class="col-12 row g-3 occupant-row">
+        <div class="col-12"><h3 class="h5 mb-0">Người lưu trú {{ loop.index }}{% if loop.first %}{% endif %}</h3></div>
+        <div class="col-12 col-md-6">
+          <label class="gl-label">Họ và tên</label>
+          <input name="occupant_name" type="text" class="form-control gl-input" value="{{ person.name }}" required>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="gl-label">CCCD / Hộ chiếu</label>
+          <input name="occupant_cccd" type="text" class="form-control gl-input" value="{{ person.cccd }}" required>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="gl-label">Quốc tịch</label>
+          <input name="occupant_nationality" type="text" class="form-control gl-input" value="{{ person.nationality }}" required>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="gl-label">Số điện thoại</label>
+          <input name="occupant_phone" type="tel" class="form-control gl-input" value="{{ person.phone_number }}" required>
+        </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary gl-btn">Xác nhận đặt phòng</button>
+        <a href="{{ url_for('index') }}" class="gl-btn gl-btn-secondary">Quay lại</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const bookingForm = document.getElementById('roomBookingForm');
+    const checkIn = document.getElementById('checkInDate');
+    const checkOut = document.getElementById('checkOutDate');
+    const availabilityStatus = document.getElementById('roomAvailabilityStatus');
+    let availabilityRequest = 0;
+
+    async function checkAvailability() {
+      if (!checkIn.value || !checkOut.value) {
+        availabilityStatus.hidden = true;
+        return;
+      }
+      const requestId = ++availabilityRequest;
+      availabilityStatus.className = 'gl-alert gl-alert--info mt-3';
+      availabilityStatus.textContent = 'Đang kiểm tra tình trạng phòng…';
+      availabilityStatus.hidden = false;
+      const query = new URLSearchParams({check_in: checkIn.value, check_out: checkOut.value});
+      try {
+        const response = await fetch(bookingForm.dataset.availabilityUrl + '?' + query.toString());
+        const result = await response.json();
+        if (requestId !== availabilityRequest) return;
+        availabilityStatus.className = result.available
+          ? 'gl-alert gl-alert--success mt-3'
+          : 'gl-alert gl-alert--danger mt-3';
+        availabilityStatus.textContent = result.message;
+      } catch (_) {
+        if (requestId !== availabilityRequest) return;
+        availabilityStatus.className = 'gl-alert gl-alert--danger mt-3';
+        availabilityStatus.textContent = 'Không kiểm tra được tình trạng phòng. Vui lòng thử lại.';
+      }
+    }
+
+    checkIn.addEventListener('change', checkAvailability);
+    checkOut.addEventListener('change', checkAvailability);
+
+    const countInput = document.getElementById('occupantCount');
+    const fields = document.getElementById('occupantFields');
+    if (!countInput || !fields) return;
+    const defaults = {{ logged_guest|tojson }};
+
+    function renderOccupants() {
+      const previous = Array.from(fields.querySelectorAll('.occupant-row')).map(function (row) {
+        return Object.fromEntries(Array.from(row.querySelectorAll('[data-field]')).map(function (input) {
+          return [input.dataset.field, input.value];
+        }));
+      });
+      const count = Math.max(1, Math.min(3, parseInt(countInput.value, 10) || 1));
+      countInput.value = count;
+      fields.replaceChildren();
+
+      for (let i = 0; i < count; i++) {
+        const person = previous[i] || (i === 0 ? defaults : {});
+        const row = document.createElement('div');
+        row.className = 'col-12 row g-3 occupant-row';
+        const title = document.createElement('div');
+        title.className = 'col-12';
+        const heading = document.createElement('h3');
+        heading.className = 'h5 mb-0';
+        heading.textContent = 'Người lưu trú ' + (i + 1) + (i === 0 ? ' ' : '');
+        title.appendChild(heading);
+        row.appendChild(title);
+        [
+          ['name', 'Họ và tên', 'text', 'occupant_name'],
+          ['cccd', 'CCCD / Hộ chiếu', 'text', 'occupant_cccd'],
+          ['nationality', 'Quốc tịch', 'text', 'occupant_nationality'],
+          ['phone_number', 'Số điện thoại', 'tel', 'occupant_phone']
+        ].forEach(function (item) {
+          const col = document.createElement('div');
+          col.className = 'col-12 col-md-6';
+          const label = document.createElement('label');
+          label.className = 'gl-label';
+          label.textContent = item[1];
+          const input = document.createElement('input');
+          input.name = item[3];
+          input.type = item[2];
+          input.required = true;
+          input.className = 'form-control gl-input';
+          input.dataset.field = item[0];
+          input.value = person[item[0]] || '';
+          col.append(label, input);
+          row.appendChild(col);
+        });
+        fields.appendChild(row);
+      }
+    }
+
+    countInput.addEventListener('input', renderOccupants);
+    renderOccupants();
+  })();
+</script>
+{% endblock %}

@@ -14,7 +14,6 @@
   <div class="gl-page-head">
     <div>
       <h1 class="mb-1">Đặt phòng của tôi</h1>
-      <p class="gl-helper mb-0">Theo dõi độc lập trạng thái đặt phòng, trạng thái thanh toán, nhận phòng và hóa đơn liên kết.</p>
     </div>
   </div>
 
@@ -96,27 +95,21 @@
             {% if b.nights %} ({{ b.nights }} đêm){% endif %}
             {% if b.guest_count %} · {{ b.guest_count }} khách{% endif %}
           </div>
+          {% if (b.invoice_code and b.invoice_url) or b.invoice_url %}
           <div class="gl-helper mt-1 mb-0">
             {% if b.invoice_code and b.invoice_url %}
               Hóa đơn: <a class="gl-tabular fw-semibold" href="{{ b.invoice_url }}">{{ b.invoice_code }}</a>
             {% elif b.invoice_url %}
               <a class="fw-semibold" href="{{ b.invoice_url }}">Đã phát hành hóa đơn</a>
-            {% else %}
-              <span>Chưa có hóa đơn — {{ b.invoice_pending_note | default('Hồ sơ thanh toán sẽ hiển thị tại mục Hóa đơn khi phát sinh.') }}</span>
             {% endif %}
           </div>
+          {% endif %}
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
           {% if b.total_display %}
           <span class="price-value {{ 'gl-price-current--promo' if b.has_discount else '' }} me-2">{{ b.total_display }}</span>
           {% endif %}
-          <button type="button"
-                  class="gl-btn gl-btn--sm gl-btn-secondary"
-                  data-gl-open-booking-detail
-                  data-gl-booking='{{ b | tojson }}'>
-            Xem chi tiết
-          </button>
           {% if b.invoice_url %}
           <a class="gl-btn gl-btn--sm {{ 'btn-primary' if p_state == 'unpaid' else 'gl-btn-secondary' }}"
              href="{{ b.invoice_url }}">
@@ -134,62 +127,21 @@
             Hủy đặt phòng
           </button>
           {% endif %}
+          {% if b.delete_url %}
+          <form method="post" action="{{ b.delete_url }}" onsubmit="return confirm('Bạn có chắc muốn xóa phiếu đặt phòng này?');">
+            <button type="submit" class="gl-btn gl-btn--sm gl-btn-danger-outline">Xóa đặt phòng</button>
+          </form>
+          {% endif %}
         </div>
       </article>
       {% endfor %}
     </div>
     {% else %}
-      {% set empty_title = 'Không tìm thấy phiếu đặt phù hợp' if is_filtered else 'Bạn chưa có đặt phòng nào' %}
-      {% set empty_desc = 'Không có phiếu đặt phù hợp với bộ lọc đã chọn.' if is_filtered else 'Chưa có đặt phòng nào. Những thông tin đặt phòng của bạn sẽ được hiển thị tại đây.' %}
       {% set empty_cta_label = 'Khám phá hạng phòng' %}
       {% set empty_cta_href = url_for('index') ~ '#homeRooms' %}
       {% include 'partials/_empty_state.html' %}
     {% endif %}
   {% endif %}
-</div>
-
-<div id="bookingDetailDrawer" class="gl-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="c02DrawerCode" hidden>
-  <div class="gl-drawer-panel">
-    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-      <h2 class="h3 mb-0">Chi tiết phiếu đặt <span id="c02DrawerCode" class="gl-tabular">—</span></h2>
-      <button id="closeC02DrawerBtn" type="button" class="btn-close" aria-label="Đóng chi tiết"></button>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Phòng</span>
-      <span id="c02DrawerRoom" class="gl-folio__value">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Thời gian</span>
-      <span id="c02DrawerDates" class="gl-folio__value gl-tabular">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Số khách</span>
-      <span id="c02DrawerGuests" class="gl-folio__value gl-tabular">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Trạng thái đặt phòng</span>
-      <span id="c02DrawerStatus" class="gl-folio__value">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Trạng thái thanh toán</span>
-      <span id="c02DrawerPayStatus" class="gl-folio__value">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Trạng thái lưu trú</span>
-      <span id="c02DrawerRentalStatus" class="gl-folio__value">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Tổng tiền dự kiến</span>
-      <span id="c02DrawerTotal" class="gl-folio__value price-value">—</span>
-    </div>
-    <div class="gl-folio__row gl-folio__row--dotted">
-      <span class="gl-folio__label">Hóa đơn liên kết</span>
-      <span id="c02DrawerInvoiceInfo" class="gl-folio__value gl-tabular">—</span>
-    </div>
-    <div class="d-grid gap-2 mt-4">
-      <a id="c02DrawerInvoiceLink" class="btn btn-primary gl-btn" href="/" hidden>Xem hóa đơn</a>
-    </div>
-  </div>
 </div>
 
 <div class="modal fade" id="cancelBookingModal" tabindex="-1" aria-labelledby="cancelBookingModalLabel" aria-hidden="true">

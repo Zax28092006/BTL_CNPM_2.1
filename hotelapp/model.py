@@ -42,7 +42,6 @@ class Guest(BaseModel,UserMixin):
     username = Column(String(50), nullable=False, unique=True)
     password = Column(String(len_password), nullable=False)
 
-    current_room = relationship('CurrentGuestInRoom', backref='guest', lazy=True)
     ordered_ticket = relationship('OrderedRoomTicket', backref='guest', lazy=True)
     receipt = relationship('Receipt', backref='guest', lazy=True)
 
@@ -60,15 +59,7 @@ class Room(BaseModel):
     guest_count = Column(Integer)
     image = Column(String(100), nullable=True)
 
-    current_guest = relationship('CurrentGuestInRoom', backref='room', lazy=True)
     ordered_ticket = relationship('OrderedRoomTicket', backref='room', lazy=True)
-    receipt = relationship('Receipt', backref='room', lazy=True)
-
-class CurrentGuestInRoom(BaseModel):
-    __tablename__ = "current_guest_in_room"
-
-    guest_id = Column(Integer, ForeignKey('guest.id'), nullable=False)
-    room_id = Column(Integer, ForeignKey('room.id'), nullable=False)
 
 class OrderedRoomTicket(BaseModel):
     __tablename__ = "ordered_room_ticket"
@@ -77,6 +68,16 @@ class OrderedRoomTicket(BaseModel):
 
     guest_id = Column(Integer, ForeignKey('guest.id'), nullable=False)
     room_id = Column(Integer, ForeignKey('room.id'), nullable=False)
+    occupants = relationship('OrderedRoomGuest', backref='booking', cascade='all, delete-orphan', lazy=True)
+    receipt = relationship('Receipt', backref='ordered_room_ticket', uselist=False, lazy=True)
+
+class OrderedRoomGuest(BaseModel):
+    __tablename__ = "ordered_room_guest"
+    booking_id = Column(Integer, ForeignKey('ordered_room_ticket.id'), nullable=False)
+    name = Column(String(100), nullable=False)
+    cccd = Column(String(30), nullable=False)
+    nationality = Column(String(50), nullable=False)
+    phone_number = Column(String(50), nullable=False)
 
 class Receipt(BaseModel):
     __tablename__ = "receipt"
@@ -85,13 +86,14 @@ class Receipt(BaseModel):
 
     guest_id = Column(Integer, ForeignKey('guest.id'), nullable=False)
     employee_id = Column(Integer, ForeignKey('employee.id'), nullable=False)
-    room_id = Column(Integer, ForeignKey('room.id'), nullable=False)
+    ordered_room_ticket_id = Column(Integer, ForeignKey('ordered_room_ticket.id'), nullable=False, unique=True)
 
 
 if __name__ == "__main__":
     from hotelapp import app
     with app.app_context():
         db.create_all()
+
         sample_rooms = [
             {
                 "name": "Phòng 101",

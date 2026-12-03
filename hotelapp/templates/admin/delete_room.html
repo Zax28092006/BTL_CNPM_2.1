@@ -99,7 +99,7 @@
 {% else %}
   {% set raw_state = active_room.state.value if (active_room.state is defined and active_room.state.value is defined) else (active_room.state | string) %}
   {% set state_text = state_labels.get(raw_state, raw_state) %}
-  {% set has_tickets = (active_room.ordered_ticket is defined and active_room.ordered_ticket) or (active_room.receipt is defined and active_room.receipt) or (active_room.current_guest is defined and active_room.current_guest) %}
+  {% set has_tickets = active_room.ordered_ticket is defined and active_room.ordered_ticket %}
   {% set cannot_delete = (has_related_records if (has_related_records is defined) else has_tickets) %}
 
   {% if server_error %}
